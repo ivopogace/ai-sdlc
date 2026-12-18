@@ -110,12 +110,24 @@ reminder; a repository with no issue in the loop is left alone), the command
 line with the Claude Code hook payloads, and the OpenCode adapter with a fake
 host (prompts, relayed prompts ignored, permission denies, idle nudges).
 
-**Mutation check.** `python3 test/mutate.py` breaks 48 guard rules and
+**Your own skills (18 Dec).** Two tests: `sdlc skills` finds skills in
+every place the hosts look (project folders of this and a second
+repository, `~/.claude/skills`, `~/.config/opencode/skills`,
+`~/.agents/skills`, a Claude Code plugin), parses folded YAML
+descriptions, flags manual-only skills, pre-marks the loop's own as `core`
+and keeps decisions on a rescan; SHAPE refuses undecided rows, a `rules`
+skill without an S row and an S row naming a skill not marked `rules`;
+VERIFY refuses a report missing a PASS for any command-checked C or S row
+(manual rows exempt) and a `review` skill without a findings file; the
+report names the S row that failed in round one. Not yet run live: whether
+subagents extract good, checkable rules from real-world skills.
+
+**Mutation check.** `python3 test/mutate.py` breaks 61 guard rules and
 plugin steps one at a time (a stop verdict let through, a "no" read as a
 yes, `git reset` on main allowed, merge-ready with red checks, the OpenCode
 verifier allowed to push, ...) and runs the unit tests against each. On 18
 Dec the first run caught 32 of 48; seven tests were added for the rest, and
-now 47 of 48 are caught. The one left changes no behaviour. Not in CI: it
+now 47 of 48 are caught. The skills rules added 13 more; all 13 are caught, so 60 of 61. The one left changes no behaviour. Not in CI: it
 takes about ten minutes.
 
 **Claude Code, live.** `HOST=claude evals/run.sh`, this folder loaded as the

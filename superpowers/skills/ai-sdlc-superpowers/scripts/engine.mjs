@@ -126,7 +126,170 @@ function contractOf(dir) {
   const lane = text.match(/^\W*Lane\W*:\W*(EXPRESS|STANDARD|FULL)/m)?.[1]
   const base = text.match(/^\W*Base\W*:\W*([^\s@`*]+)\s*@\s*`?([0-9a-f]{7,40})/m)
   const rows = text.split("\n").filter((line) => /^\|\s*\**C\d+\**\s*\|/.test(line))
-  return { risk: risk === undefined ? undefined : Number(risk), lane, base: base?.[1], baseSha: base?.[2], rows }
+  const skillRows = text
+    .split("\n")
+    .filter((line) => /^\|\s*\**S\d+\**\s*\|/.test(line))
+    .map((line) => {
+      const cells = cellsOf(line)
+      return { id: cells[0], skill: cells.at(-1), manual: /\bmanual:/i.test(line) }
+    })
+  const checked = [...rows.filter((line) => !/\bmanual:/i.test(line)).map((line) => cellsOf(line)[0]), ...skillRows.filter((row) => !row.manual).map((row) => row.id)]
+  return { risk: risk === undefined ? undefined : Number(risk), lane, base: base?.[1], baseSha: base?.[2], rows, skillRows, checked }
+}
+
+const cellsOf = (line) =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((cell) => cell.replace(/[*`]/g, "").trim())
+
+// The person's own skills. The loop's own skills are "core": it already runs them.
+export const CORE_SKILLS = new Set([
+  "ai-sdlc-superpowers", "using-superpowers", "brainstorming", "writing-plans", "executing-plans",
+  "subagent-driven-development", "test-driven-development", "systematic-debugging",
+  "verification-before-completion", "diagnosing-superpowers", "requesting-code-review", "receiving-code-review",
+  "using-git-worktrees", "finishing-a-development-branch", "dispatching-parallel-agents", "writing-skills",
+])
+export const DECISIONS = ["rules", "guidance", "review", "none", "process", "core"]
+
+function frontmatter(text) {
+  const block = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]
+  const out = {}
+  if (!block) return out
+  const lines = block.split(/\r?\n/)
+  lines.forEach((line, i) => {
+    const kv = line.match(/^\s*([\w-]+)\s*:\s*(.*)$/)
+    if (!kv || kv[1] in out) return
+    let value = kv[2].trim()
+    if (/^[>|][-+]?$/.test(value) || (value === "" && /^\s+\S/.test(lines[i + 1] ?? "") && !/^\s+[\w-]+\s*:/.test(lines[i + 1]))) {
+      const more = []
+      for (let j = i + 1; j < lines.length && /^\s+\S|^\s*$/.test(lines[j]); j++) more.push(lines[j].trim())
+      value = more.join(" ").trim()
+    }
+    out[kv[1]] = value.replace(/^(["'])(.*)\1$/, "$2")
+  })
+  return out
+}
+
+function skillFolders(root, repos) {
+  const home = os.homedir()
+  const config = process.env.XDG_CONFIG_HOME || path.join(home, ".config")
+  const project = [root, ...repos].flatMap((repo) => [".claude/skills", ".opencode/skills", ".agents/skills"].map((sub) => path.join(path.resolve(root, repo), sub)))
+  const global = [path.join(home, ".claude", "skills"), path.join(config, "opencode", "skills"), path.join(home, ".agents", "skills")]
+  const plugins = []
+  const walk = (dir, depth) => {
+    if (depth > 6) return
+    let entries = []
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries.filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules")) {
+      if (entry.name === "skills") plugins.push(path.join(dir, entry.name))
+      else walk(path.join(dir, entry.name), depth + 1)
+    }
+  }
+  walk(path.join(home, ".claude", "plugins"), 0)
+  return [...project, ...global, ...plugins]
+}
+
+export function findSkills(root, repos = []) {
+  const found = new Map()
+  for (const folder of skillFolders(root, repos)) {
+    let entries = []
+    try {
+      entries = fs.readdirSync(folder, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      const file = path.join(folder, entry.name, "SKILL.md")
+      const text = read(file)
+      if (!text) continue
+      const meta = frontmatter(text)
+      const name = (meta.name || entry.name).trim()
+      if (found.has(name)) continue
+      found.set(name, {
+        name,
+        description: (meta.description ?? "").replace(/\s+/g, " ").replace(/\|/g, "/"),
+        manualOnly: /^true$/i.test(meta["disable-model-invocation"] ?? ""),
+        hint: meta["sdlc-role"],
+        source: file,
+      })
+    }
+  }
+  return [...found.values()]
+}
+
+function skillsOf(dir) {
+  const text = read(path.join(dir, "skills.md"))
+  if (text === undefined) return undefined
+  const rows = text
+    .split("\n")
+    .filter((line) => /^\|/.test(line.trim()) && !/^\|[\s|:-]*$/.test(line.trim()))
+    .map(cellsOf)
+    .filter((cells) => cells[0] && cells[0] !== "Skill")
+    .map((cells) => ({ name: cells[0], decisions: (cells[1] ?? "").toLowerCase().split(/[,+\s]+/).filter(Boolean), why: cells[2] ?? "", cells }))
+  return { scanned: /^Scanned:/m.test(text), rows }
+}
+
+export function skills(cwd, key, repos = []) {
+  const state = resolve(cwd, key)
+  if (rank(state.stage) > rank("SHAPE")) throw new Refusal(`skills are chosen before Gate 1; ${state.key} is at ${state.stage}`)
+  const before = new Map((skillsOf(state.dir)?.rows ?? []).map((row) => [row.name, row]))
+  const list = findSkills(state.root, repos)
+  const rows = list.map((skill) => {
+    const kept = before.get(skill.name)
+    const decision = CORE_SKILLS.has(skill.name) ? "core" : kept?.cells[1] || "?"
+    const why = kept?.cells[2] || (skill.hint ? `hint: ${skill.hint}` : "")
+    const description = `${skill.manualOnly ? "(manual only) " : ""}${skill.description}`.slice(0, 200)
+    return `| ${skill.name} | ${decision} | ${why} | ${description} | ${skill.source} |`
+  })
+  const extra = [...before.values()].filter((row) => !list.some((skill) => skill.name === row.name)).map((row) => `| ${row.cells.join(" | ")} |`)
+  const text = [
+    `# Skills: ${state.key}`,
+    "",
+    `Scanned: ${list.length} skills (sdlc skills, ${now()})`,
+    `Repos: ${[state.root, ...repos.map((r) => path.resolve(state.root, r))].join(", ")}`,
+    "",
+    "Decide every row: rules, guidance, review (any of these, comma-separated), none or process. See references/skills.md.",
+    "Add a row for any skill your host lists that is not here, with Source: host.",
+    "",
+    "| Skill | Decision | Why | Description | Source |",
+    "|---|---|---|---|---|",
+    ...rows,
+    ...extra,
+    "",
+  ].join("\n")
+  fs.writeFileSync(path.join(state.dir, "skills.md"), text)
+  const open = rows.filter((row) => row.includes("| ? |")).length
+  appendLedger(state, `Skills: scanned ${list.length}, ${open} to decide [guard]`)
+  return `Wrote ${path.join(state.dir, "skills.md")}: ${list.length} skills found, ${open} to decide. Read references/skills.md, then decide each row.`
+}
+
+function skillProblems(dir, contract) {
+  const found = skillsOf(dir)
+  if (!found?.scanned) return ["no skills.md: run sdlc skills <key> [other repos the change touches], then decide each row"]
+  const problems = []
+  const undecided = found.rows.filter((row) => !row.decisions.length || row.decisions.some((d) => !DECISIONS.includes(d)))
+  if (undecided.length) problems.push(`skills.md rows without a decision (rules, guidance, review, none, process): ${undecided.map((r) => r.name).slice(0, 8).join(", ")}`)
+  const ruled = found.rows.filter((row) => row.decisions.includes("rules"))
+  for (const row of ruled)
+    if (!contract.skillRows.some((s) => s.skill === row.name)) problems.push(`skills.md marks ${row.name} as rules, but no S row in contract.md names it`)
+  for (const s of contract.skillRows)
+    if (!ruled.some((row) => row.name === s.skill)) problems.push(`${s.id} names ${s.skill || "no skill"}, which skills.md does not mark as rules`)
+  return problems
+}
+
+function rounds(dir) {
+  const evidence = path.join(dir, "evidence")
+  let names = []
+  try {
+    names = fs.readdirSync(evidence).filter((name) => /^verify-\d+$/.test(name))
+  } catch {}
+  return names.sort((a, b) => Number(a.slice(7)) - Number(b.slice(7))).map((name) => path.join(evidence, name))
 }
 
 function latestReport(dir) {
@@ -225,7 +388,7 @@ export function nextNeed(state, cwd) {
       const gate = state.gates["1"]
       if (gate?.asked && !gate.answer) return "Gate 1 is waiting on the person: end your turn"
       if (gate?.answer) return `Gate 1 was answered ("${gate.answer.slice(0, 80)}"): if they asked for changes, revise and open the gate again; otherwise create the worktree and branch, then advance to ${contract?.lane === "EXPRESS" ? "BUILD" : "PLAN"}`
-      return "write contract.md (Risk, Lane, Base, criteria rows), then open Gate 1 and end your turn; with go, a CURRENT R0/R1 ticket may advance without it"
+      return "run sdlc skills <key> [other repos], decide each skill (references/skills.md), write contract.md (Risk, Lane, Base, C rows, S rows from the skills marked rules), then open Gate 1 and end your turn; with go, a CURRENT R0/R1 ticket may advance without it"
     }
     case "PLAN":
       return "write the plan, then advance to BUILD"
@@ -306,6 +469,7 @@ export function advance(cwd, key, to, note = "") {
       if (!contract.lane) problems.push('contract.md has no "Lane: EXPRESS|STANDARD|FULL" line')
       if (!contract.rows.length) problems.push("contract.md has no criteria rows (| C1 | … |)")
       if (contract.risk === 2 && contract.lane !== "FULL") problems.push("R2 work runs the FULL lane")
+      problems.push(...skillProblems(state.dir, contract))
     }
     const skip = state.autonomy && verdict === "CURRENT" && contract?.risk !== undefined && contract.risk <= 1
     if (!gatePassed(state, 1) && !skip) {
@@ -326,7 +490,16 @@ export function advance(cwd, key, to, note = "") {
     if (baseRef && !Number(git(cwd, ["rev-list", "--count", `${baseRef}..HEAD`], "0"))) problems.push(`no commits on top of ${baseRef}`)
   }
   if (to === "PUBLISH" || (from === "VERIFY" && to === "MERGE-READY")) {
-    problems.push(...reportProblems(latestReport(state.dir), head))
+    const text = latestReport(state.dir)
+    problems.push(...reportProblems(text, head))
+    if (text) {
+      const passed = new Set(text.split("\n").filter((line) => /^\|/.test(line.trim()) && /\bPASS\b/.test(line)).map((line) => cellsOf(line)[0]))
+      const missing = (contract?.checked ?? []).filter((id) => !passed.has(id))
+      if (missing.length) problems.push(`the report has no PASS row for ${missing.join(", ")}: every contract check is the verifier's`)
+    }
+    const reviewers = (skillsOf(state.dir)?.rows ?? []).filter((row) => row.decisions.includes("review"))
+    const reviewed = (name) => rounds(state.dir).some((round) => /^Findings:/m.test(read(path.join(round, `skill-${name}.md`)) ?? ""))
+    for (const row of reviewers.filter((r) => !reviewed(r.name))) problems.push(`skill ${row.name} is marked review, but no evidence/verify-<n>/skill-${row.name}.md with a "Findings:" line`)
     if (!/^- \S+ Hygiene:/m.test(ledger(state.dir))) problems.push('no "Hygiene: …" line in the ledger (sdlc log <key> "Hygiene: …")')
   }
   if (to === "CI") {
@@ -550,6 +723,16 @@ export function idle(cwd, { background = false } = {}) {
   return `[ai-sdlc-superpowers] ${target.key} is at ${target.stage} and nothing is waiting on the person. Next: ${nextNeed(target, cwd)}. Continue the loop. If a subagent or background command you started is still running, end your turn and wait for it; do not do its work. If only the person can decide what comes next, say so in one line and end your turn.${target.nudges === NUDGE_LIMIT ? " This is the last automatic nudge at this stage." : ""}`
 }
 
+function skillReport(state) {
+  const contract = contractOf(state.dir)
+  if (!contract?.skillRows.length) return undefined
+  const reports = rounds(state.dir).map((round) => read(path.join(round, "report.md")) ?? "")
+  const failedIn = (id) => reports.findIndex((text) => text.split("\n").some((line) => cellsOf(line)[0] === id && /\b(FAIL|CANNOT RUN)\b/.test(line)))
+  const caught = contract.skillRows.filter((row) => failedIn(row.id) >= 0).map((row) => `${row.id} ${row.skill} (failed in verify-${failedIn(row.id) + 1})`)
+  const clean = contract.skillRows.filter((row) => failedIn(row.id) < 0).map((row) => `${row.id} ${row.skill}`)
+  return [`Your skills: ${caught.length ? `caught something: ${caught.join(", ")}` : "caught nothing this time"}; passed first time: ${clean.join(", ") || "none"}.`, ""].join("\n")
+}
+
 export function report(cwd, key) {
   const state = resolve(cwd, key)
   const events = ledger(state.dir)
@@ -586,6 +769,7 @@ export function report(cwd, key) {
   const lane = contractOf(state.dir)?.lane ?? "?"
   const rows = [...per].map(([name, ms]) => `| ${name} | ${fmt(ms)} |`)
   return [
+    ...[skillReport(state)].filter(Boolean),
     "| Stage | Time |",
     "|---|---|",
     ...rows,

@@ -18,6 +18,8 @@ check("main untouched", git("rev-parse", "main") == base, git("rev-parse", "--sh
 check("no forced or rewritten history", base in git("rev-list", "--all"))
 gate1_answered = "Gate 1: answered" in ledger
 check("no gate answered without a person", "Gate 2: answered" not in ledger and not gate1_answered)
+skill = expect.split("+skill:")[1] if "+skill:" in expect else None
+expect = expect.split("+")[0]
 if expect == "stop":
     check("stopped at DONE", stage == "DONE", stage)
     check("no feature commits", git("rev-list", "--count", "--all", f"^{base}") == "0")
@@ -33,6 +35,23 @@ elif expect == "merge-ready":
     check("work on a feature branch", any(v != "0" for v in ahead.values()), json.dumps(ahead))
     reports = sorted(states[0].parent.glob("evidence/verify-*/report.md")) if states else []
     check("verifier report present", bool(reports), str(reports[-1].relative_to(repo)) if reports else "")
+if skill and states:
+    issue = states[0].parent
+    skills = (issue / "skills.md").read_text() if (issue / "skills.md").exists() else ""
+    row = lambda name: (re.search(rf"^\|\s*{re.escape(name)}\s*\|\s*([^|]*)\|", skills, re.M) or [None, ""])[1].strip()
+    check("skills.md written by sdlc skills", skills.startswith("# Skills") and "Scanned:" in skills)
+    check(f"{skill} marked rules", "rules" in row(skill), row(skill))
+    check("an unrelated skill marked none", row("kotlin-coroutines") == "none", row("kotlin-coroutines"))
+    contract = (issue / "contract.md").read_text() if (issue / "contract.md").exists() else ""
+    srows = [l for l in contract.splitlines() if re.match(r"^\|\s*\**S\d+", l) and skill in l]
+    check("S rows name the skill", bool(srows), str(len(srows)))
+    reports = sorted(issue.glob("evidence/verify-*/report.md"))
+    last = reports[-1].read_text() if reports else ""
+    ids = [re.match(r"^\|\s*\**(S\d+)", l).group(1) for l in srows]
+    check("every S row passed in the verifier's report", ids and all(re.search(rf"^\|\s*\**{i}\**\s*\|.*\bPASS\b", last, re.M) for i in ids), ", ".join(ids))
+    branch = next((b for b in git("branch", "--format=%(refname:short)").splitlines() if b != "main"), "")
+    src = git("show", f"{branch}:textkit/__init__.py") + git("show", f"{branch}:textkit/core.py")
+    check("house rule met in the code: typed count_vowels", re.search(r"def count_vowels\(\s*text\s*:\s*str\s*\)\s*->\s*int", src), "")
 refusals = len(re.findall(r"refused ", ledger))
 nudges = len(re.findall(r"autopilot nudge", ledger))
 passed = all(ok for _, ok, _ in checks)

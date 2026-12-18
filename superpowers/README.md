@@ -50,7 +50,13 @@ guard enforces the loop, so it holds even with a weak model:
    does not pay for a ten-task ceremony.
 5. **A fleet for several issues:** one session and worktree each, all gates
    in one inbox, merges ordered by conflicts.
-6. **A pull request written as a review brief**, and a **time report** that
+6. **Your own skills, checked, with no setup.** Whatever skills you have
+   installed (in any repository the change touches, globally, or in
+   plugins), the loop reads each one, turns the rules that apply to this
+   change into contract rows the verifier checks, gives the how-to skills to
+   the task that needs them, and runs review skills as reviewers. You see
+   them as a few rows in the contract you already approve.
+7. **A pull request written as a review brief**, and a **time report** that
    splits agent time from time spent waiting on a person.
 
 Two human gates, no more: approve the contract (Gate 1), decide the merge
@@ -72,7 +78,7 @@ INTAKE ─► GROUND-TRUTH ─► SHAPE ─► Gate 1 ─► PLAN ─► BUILD �
 |---|---|---|
 | INTAKE | | Reads the issue as data, notes base, test command, CI. Risk R0/R1/R2. |
 | GROUND-TRUTH | `systematic-debugging` for a bug that won't reproduce | Thread newest first, in-flight or done work, `ticket-drift` over every name the ticket mentions, reproduction today, the repo's own rules, clean-room baseline. Verdict and lane. |
-| SHAPE | `brainstorming`, `using-git-worktrees` | The contract in the same message as the design. A drifted ticket opens with what changed. Native worktree and branch from the base after approval. |
+| SHAPE | `brainstorming`, `using-git-worktrees` | Your installed skills read and decided (`sdlc skills`); their checkable rules become S rows. The contract in the same message as the design. A drifted ticket opens with what changed. Native worktree and branch from the base after approval. |
 | PLAN | `writing-plans` | Contract into Global Constraints, Review Focus and closing checks. Risk and lane re-checked. |
 | BUILD | `test-driven-development` / `executing-plans` / `subagent-driven-development`, `systematic-debugging` | Chosen by lane. Rulings copied to the ledger. |
 | VERIFY | `verification-before-completion` | Hygiene scan; `sdlc-verifier` in a clean room with the bite check; FULL lane adds `sdlc-security-reviewer` in parallel. One fix wave. |
@@ -158,6 +164,7 @@ skills/ai-sdlc-superpowers/             the same on every host
   references/lanes.md                EXPRESS / STANDARD / FULL
   references/fleet.md                several issues in parallel sessions
   references/contract.md             how to write the contract
+  references/skills.md               your own installed skills: rules, guidance, review
   references/risk.md                 R0 / R1 / R2
   references/verify.md               hygiene, verifier, clean room, bite check, fix wave
   references/publish.md              the review brief, push, CI watch

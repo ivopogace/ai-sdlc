@@ -6,7 +6,8 @@ minutes. Your human partner approves it at Gate 1. Everything after argues
 from it: the plan's Global Constraints, the verifier's checklist, the PR's
 review brief, and the guard's checks at each stage. Keep the header
 lines exactly as shown: `sdlc advance` reads `Risk:`, `Lane:` and `Base:`
-from them, and the criteria rows from the lines that start `| C<n> |`.
+from them, the criteria rows from the lines that start `| C<n> |`, and the
+rows from your human partner's skills from the lines that start `| S<n> |`.
 
 The design doc says how. The contract says what must be true when it is
 finished, and how anyone can see that it is.
@@ -33,6 +34,16 @@ today, and how that changes the ask. Omit for CURRENT.>
 |---|--------|--------|-------|-----------|
 | C1 | <situation, in the issue's words> | <observable result> | `<command>` | <exit 0 / output contains "…" / file … equals …> |
 | C2 | … | … | manual: <what a person does, in under two minutes> | <what they see> |
+
+## From your skills
+
+| # | Rule for this change | Check | Pass when | Skill |
+|---|----------------------|-------|-----------|-------|
+| S1 | <one rule from the skill, as it applies here> | `<command>` | <exact pass condition> | <skill name from skills.md> |
+
+<Only when skills.md marks a skill `rules` (see [skills.md](skills.md)). At
+most five rows; the last column names the skill exactly as skills.md does.
+Omit the section when no skill applies.>
 
 ## Already true
 
