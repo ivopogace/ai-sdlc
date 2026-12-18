@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# How far the code has moved since a ticket was written.
+# Usage: ticket-drift [-C DIR] -r REF -s SINCE [-i ISSUE] [--] TERM...
+#   REF    the base to check against (origin/main, main)
+#   SINCE  when the ticket was written (any date git understands, e.g. 2026-03-02)
+#   ISSUE  the issue number, to find commits and branches that mention it
+#   TERM   every file path, function, class, endpoint, config key, error text
+#          or UI string the ticket names, one argument each
+# For each TERM: whether it still exists at REF (path, or literal text in the
+# tree), where, and the commits since SINCE that touched those places. Then
+# commits and branches that mention the issue. Read-only.
+set -uo pipefail
+
+if [ "${1:-}" = "-C" ]; then cd "$2" || exit 2; shift 2; fi
+ref= since= issue=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -r) ref=$2; shift 2 ;;
+    -s) since=$2; shift 2 ;;
+    -i) issue=$2; shift 2 ;;
+    --) shift; break ;;
+    -*) echo "unknown flag: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+[ -n "$ref" ] && [ -n "$since" ] || { echo "usage: ticket-drift [-C DIR] -r REF -s SINCE [-i ISSUE] [--] TERM..." >&2; exit 2; }
+git rev-parse --verify --quiet "$ref^{commit}" >/dev/null || { echo "not a commit: $ref" >&2; exit 2; }
+
+echo "# ticket-drift at $ref ($(git rev-parse --short "$ref")), changes since $since"
+total=$(git rev-list --count --since="$since" "$ref")
+echo "commits on $ref since then: $total"
+echo
+
+for term in "$@"; do
+  echo "## $term"
+  if git cat-file -e "$ref:$term" 2>/dev/null; then
+    places=$term
+    echo "exists: path"
+  else
+    places=$(git grep -l -F -e "$term" "$ref" -- 2>/dev/null | sed "s|^$ref:||" | head -20)
+    if [ -n "$places" ]; then
+      echo "exists: text, in $(printf '%s\n' "$places" | wc -l | tr -d ' ') file(s):"
+      printf '  %s\n' $places
+    else
+      echo "MISSING at $ref"
+      gone=$(git log "$ref" --since="$since" --diff-filter=DR --name-status --format='%h %ad %s' --date=short -- "*$(basename "$term")*" 2>/dev/null | head -12)
+      [ -n "$gone" ] && { echo "deleted or renamed since:"; printf '%s\n' "$gone" | sed 's/^/  /'; }
+      pickaxe=$(git log "$ref" --since="$since" -S"$term" --format='%h %ad %s' --date=short 2>/dev/null | head -8)
+      [ -n "$pickaxe" ] && { echo "commits that added or removed this text:"; printf '%s\n' "$pickaxe" | sed 's/^/  /'; }
+    fi
+    echo
+    continue
+  fi
+  changed=$(git log "$ref" --since="$since" --format='%h %ad %s' --date=short -- $places 2>/dev/null | head -12)
+  if [ -n "$changed" ]; then
+    echo "changed since $since:"
+    printf '%s\n' "$changed" | sed 's/^/  /'
+  else
+    echo "unchanged since $since"
+  fi
+  echo
+done
+
+if [ -n "$issue" ]; then
+  echo "## mentions of #$issue"
+  m=$(git log --all --since="$since" -E --grep="(#|issue[- ]?|gh-)$issue([^0-9]|\$)" -i --format='%h %ad %D %s' --date=short | head -12)
+  [ -n "$m" ] && printf '%s\n' "$m" | sed 's/^/  /' || echo "  no commits"
+  b=$(git branch -a --format='%(refname:short)' | grep -E "(^|[^0-9])$issue([^0-9]|\$)" | head -12)
+  [ -n "$b" ] && { echo "branches:"; printf '%s\n' "$b" | sed 's/^/  /'; } || echo "  no branches"
+fi

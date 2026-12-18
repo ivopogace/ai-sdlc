@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Run a command in a throwaway checkout of a commit, so only committed work counts.
+# Usage:
+#   clean-room run  -r REPO -c SHA -l LOG [-s SETUP] -- CMD...
+#   clean-room bite -r REPO -c SHA -b BASE -l LOG [-s SETUP] -p "SRC PATHS" -- CMD...
+# run:  check out SHA detached in a temp dir, run SETUP (if given) then CMD there.
+#       Prints "exit=<n>"; exits with CMD's status.
+# bite: as run, but first put every path in SRC PATHS back to BASE (deleting
+#       paths BASE lacks), keeping the tests from SHA. Prints "BITES" when CMD
+#       fails (the tests catch the missing change) and exits 0; prints
+#       "DOES NOT BITE" and exits 1 when CMD still passes.
+# LOG receives SETUP's and CMD's combined output. The checkout is removed after.
+set -uo pipefail
+
+mode=${1:-}; shift || true
+repo= sha= base= log= setup= paths=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -r) repo=$2; shift 2 ;;
+    -c) sha=$2; shift 2 ;;
+    -b) base=$2; shift 2 ;;
+    -l) log=$2; shift 2 ;;
+    -s) setup=$2; shift 2 ;;
+    -p) paths=$2; shift 2 ;;
+    --) shift; break ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+[ $# -gt 0 ] && [ -n "$repo" ] && [ -n "$sha" ] && [ -n "$log" ] || { echo "usage: see the header of $0" >&2; exit 2; }
+case "$mode" in
+  run) ;;
+  bite) [ -n "$base" ] && [ -n "$paths" ] || { echo "bite needs -b BASE and -p PATHS" >&2; exit 2; } ;;
+  *) echo "mode must be run or bite" >&2; exit 2 ;;
+esac
+
+git -C "$repo" rev-parse --verify --quiet "$sha^{commit}" >/dev/null || { echo "not a commit: $sha" >&2; exit 2; }
+[ -z "$base" ] || git -C "$repo" rev-parse --verify --quiet "$base^{commit}" >/dev/null || { echo "not a commit: $base" >&2; exit 2; }
+mkdir -p "$(dirname "$log")"
+log=$(cd "$(dirname "$log")" && pwd)/$(basename "$log")
+
+room=$(mktemp -d "${TMPDIR:-/tmp}/clean-room.XXXXXX")
+rmdir "$room"
+cleanup() { git -C "$repo" worktree remove --force "$room" >/dev/null 2>&1 || rm -rf "$room"; git -C "$repo" worktree prune >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+git -C "$repo" worktree add --detach --quiet "$room" "$sha" || { echo "could not check out $sha" >&2; exit 2; }
+
+{
+  echo "# clean-room $mode at $(git -C "$room" rev-parse --short HEAD)${base:+ (source from $(git -C "$repo" rev-parse --short "$base"))}"
+  echo "# cmd: $*"
+} > "$log"
+
+if [ "$mode" = bite ]; then
+  for p in $paths; do
+    if git -C "$room" cat-file -e "$base:$p" 2>/dev/null; then
+      git -C "$room" checkout --quiet "$base" -- "$p"
+    else
+      rm -rf -- "$room/$p"
+    fi
+    echo "# reverted: $p" >> "$log"
+  done
+fi
+
+if [ -n "$setup" ]; then
+  echo "# setup: $setup" >> "$log"
+  (cd "$room" && bash -c "$setup") >> "$log" 2>&1 || { s=$?; echo "setup failed: exit=$s (see $log)"; exit 3; }
+fi
+
+(cd "$room" && "$@") >> "$log" 2>&1
+status=$?
+echo "# exit=$status" >> "$log"
+
+if [ "$mode" = run ]; then
+  echo "exit=$status"
+  exit $status
+fi
+if [ $status -ne 0 ]; then
+  echo "BITES (exit=$status with the source change reverted)"
+  exit 0
+fi
+echo "DOES NOT BITE (tests pass with the source change reverted)"
+exit 1
