@@ -7,7 +7,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import * as engine from "../skills/ai-sdlc-superpowers/scripts/engine.mjs"
 import plugin from "../hosts/opencode/index.js"
-import rootPlugin from "../../index.js"
+import rootPlugin, { loops } from "../../index.js"
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const cli = path.join(root, "skills/ai-sdlc-superpowers/scripts/sdlc.mjs")
@@ -262,7 +262,8 @@ test("the OpenCode adapter: prompts, relayed prompts, permissions, idle", async 
 })
 
 test("the OpenCode plugin registers the skill, both agents and the command", async () => {
-  assert.equal(rootPlugin, plugin)
+  assert.equal(loops.superpowers, plugin)
+  assert.equal(rootPlugin.id, "ai-sdlc")
   const skills = []
   const agents = {}
   const commands = []
