@@ -535,7 +535,7 @@ export function idle(cwd, { background = false } = {}) {
   const said = lastHuman(root)
   if (said?.ship && !said.reminded && !all(root).some((state) => (state.startedAt ?? 0) >= said.at)) {
     writeJson(humanFile(root), { ...said, reminded: true })
-    return `[ai-sdlc-superpowers] You were asked to run the loop ("${said.text.slice(0, 120)}"), but no issue was started with the guard. Load the ai-sdlc-superpowers skill (${path.join(path.dirname(SCRIPTS), "SKILL.md")}) and follow it from the start: its first step is \`node ${path.join(SCRIPTS, "sdlc.mjs")} start <key>\`. If you already finished, say what you did and why the loop was not used.`
+    return `[ai-sdlc-superpowers] You were asked to run the loop ("${said.text.slice(0, 120)}"), but no issue was started with the guard. Load the ai-sdlc-superpowers skill (${path.join(path.dirname(SCRIPTS), "SKILL.md")}) and follow it from the start: its first step is \`node ${path.join(SCRIPTS, "sdlc.mjs")} start <key>\`. If you already finished, or stopped because Superpowers is missing, say so in one line and end your turn.`
   }
   const states = active(root)
   if (!states.length || states.some(openGate)) return undefined

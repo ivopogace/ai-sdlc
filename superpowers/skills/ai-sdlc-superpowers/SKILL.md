@@ -102,10 +102,8 @@ anything else, check that the Superpowers skills are available to you:
 `brainstorming` and `writing-plans` (in Claude Code `superpowers:brainstorming`
 and `superpowers:writing-plans`) are in your skill list. If they are not,
 stop here: run no `sdlc` command, create no state, and tell your human
-partner "Superpowers is missing", with the install for their host from the
-README (OpenCode: add `"superpowers@git+https://github.com/obra/superpowers.git"`
-to `plugins` in `opencode.json`; Claude Code: `/plugin install superpowers`
-from a marketplace that has it, such as `obra/superpowers-marketplace`).
+partner "Superpowers is missing: install it for this host
+(https://github.com/obra/superpowers), then run /ai-sdlc-superpowers again."
 Never stand in for a missing Superpowers skill by doing its step yourself.
 
 ## State: the ledger

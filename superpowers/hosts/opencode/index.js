@@ -48,7 +48,7 @@ const attempt = async (what, fn) => {
 // are not registered, /ai-sdlc-superpowers says so and starts nothing.
 const MISSING = `Superpowers is not installed, so /ai-sdlc-superpowers cannot run. Reply with exactly this and do nothing else:
 
-Superpowers is missing. ai-sdlc-superpowers runs on top of it and does not install it. Add "superpowers@git+https://github.com/obra/superpowers.git" to the "plugins" list in ~/.config/opencode/opencode.json, restart OpenCode, and run the command again.`
+Superpowers is missing: install it for OpenCode (https://github.com/obra/superpowers), then run /ai-sdlc-superpowers again.`
 
 async function superpowersMissing(ctx) {
   if (typeof ctx.skill?.list !== "function") return false

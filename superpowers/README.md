@@ -1,5 +1,9 @@
 # ai-sdlc-superpowers
 
+**Requires [Superpowers](https://github.com/obra/superpowers) 7.1.0 or later**
+on the same host. This plugin does not install it; without it,
+`/ai-sdlc-superpowers` stops and says "Superpowers is missing".
+
 One skill that takes issues to merge-ready pull requests by running the
 [Superpowers](https://github.com/obra/superpowers) skills in order. It is
 agent-agnostic: the skill and its guard are the same files on every host,
@@ -81,18 +85,13 @@ INTAKE ─► GROUND-TRUTH ─► SHAPE ─► Gate 1 ─► PLAN ─► BUILD �
 
 Node 18 or later, git, and `gh` (signed in) for PRs and CI. Without a
 remote the loop ends at a local branch with the PR body in the state
-directory. It runs on top of Superpowers 7.1.0 or later, which you install
-yourself: the plugin never installs it, and `/ai-sdlc-superpowers` stops
-with "Superpowers is missing" when its skills are not there.
+directory. Superpowers must already be installed (see the top).
 
-**OpenCode V2** (2.0.4 or later). Add both plugins to the `plugins` list of
+**OpenCode V2** (2.0.4 or later). Add this to the `plugins` list of
 `~/.config/opencode/opencode.json` and restart OpenCode:
 
 ```json
-{ "plugins": [
-  "superpowers@git+https://github.com/obra/superpowers.git",
-  "ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git"
-] }
+"ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git"
 ```
 
 OpenCode fetches the repository itself. The plugin registers the skill,
@@ -102,10 +101,7 @@ config. To use a clone instead, put the clone's absolute path in place of
 the `ai-sdlc@git+…` entry. To update, restart OpenCode; if it keeps an old
 commit, clear its package cache, as for Superpowers.
 
-**Claude Code** (2.1.275 or later). With Superpowers installed
-(`/plugin marketplace add obra/superpowers-marketplace`, then
-`/plugin install superpowers@superpowers-marketplace`), one command in a
-session:
+**Claude Code** (2.1.275 or later). One command in a session:
 
 ```
 /plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc
