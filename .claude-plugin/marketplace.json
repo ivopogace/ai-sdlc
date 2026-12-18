@@ -12,6 +12,12 @@
       "source": "./superpowers",
       "description": "Issue to merge-ready PR on top of Superpowers, with a guard that keeps the loop honest.",
       "license": "MIT"
+    },
+    {
+      "name": "ai-sdlc-pocock",
+      "source": "./pocock",
+      "description": "Issue to merge-ready PR on top of Matt Pocock's skills, with a guard that runs every check itself.",
+      "license": "MIT"
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "name": "ai-sdlc-pocock",
+  "description": "Issue to merge-ready PR on top of Matt Pocock's engineering skills: grilling to a contract with agreed seams, tracer-bullet slices built in parallel, and a guard that runs and judges every check itself in a clean room.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Ivo Pogace"
+  },
+  "repository": "https://github.com/ivopogace/ai-sdlc",
+  "license": "MIT"
+}

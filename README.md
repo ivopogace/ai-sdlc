@@ -9,6 +9,7 @@ Claude Code, or any host that can call three hooks.
 | Loop | Built on | Start it with |
 |---|---|---|
 | [superpowers](superpowers/README.md) | [Superpowers](https://github.com/obra/superpowers) 7.1+ | `/ai-sdlc-superpowers <issue>` |
+| [pocock](pocock/README.md) | [Matt Pocock's skills](https://github.com/mattpocock/skills) 1.3+ | `/ai-sdlc-pocock <issue>` |
 
 Each loop needs the skill set it is built on, installed on the same host
 first; a loop never installs it, and stops with a clear message when it is
@@ -19,7 +20,11 @@ list of `~/.config/opencode/opencode.json`:
 "ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git"
 ```
 
-Claude Code: `/plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc`.
+That loads every loop; to load only some, use
+`{ "package": "ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git", "options": { "loops": ["pocock"] } }`.
+
+Claude Code: `/plugin install ai-sdlc-<loop> --marketplace ivopogace/ai-sdlc`,
+for example `ai-sdlc-superpowers` or `ai-sdlc-pocock`.
 Details in each loop's README.
 
 Each loop names its skill, command and state `ai-sdlc-<loop>`, so several
