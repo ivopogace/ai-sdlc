@@ -192,6 +192,26 @@ tools; a plain JavaScript plugin with JSON Schema inputs needs no build. There i
     verification, merge itself and force-push. Run it after every change
     to the skill, and with each model and host you intend to use.
 
+18. **Bring your own skills, as checks.** People install skills for their
+    stack, architecture, reviews and house style, and the loop cannot know
+    which. Rejected: detecting the stack from build files (people have
+    skills for anything, not only stacks), a mapping file the person writes
+    (setup is the cost to remove), and scanning skill descriptions at every
+    stage (descriptions are written to trigger, not to state rules, and
+    re-picking per stage drifts). Chosen: one pass before Gate 1. `sdlc
+    skills` lists every installed skill, including project skills of every
+    repository the change touches, which hosts miss outside the opened
+    folder. One small subagent per possibly relevant skill reads it in full
+    and returns the rules that apply, each with a check. Checkable rules
+    become S rows that the independent verifier runs like the ticket's rows;
+    how-to skills go to the plan tasks whose files they cover; review skills
+    run as reviewers. The guard refuses to leave SHAPE while a skill is
+    undecided or a `rules` skill has no row, and to leave VERIFY while any
+    checked row lacks a PASS or a review skill has no findings file. The
+    point is the move from "the skill was loaded" to "its rules passed in a
+    clean room". Limits: rules only a reader can judge are weaker; five S
+    rows at most; about a minute of parallel subagents per issue.
+
 ## Faster or slower?
 
 Honest answer: it depends on the size of the work and on how many issues are

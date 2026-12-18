@@ -54,7 +54,7 @@ refuses it from anyone else, you included. If the verifier is still running
 when you would go on, end your turn and wait for it. Give it, as
 file paths and short values, never pasted content:
 
-- the contract path,
+- the contract path (its C rows and S rows are all checks to run),
 - the repository root, `BASE` (the ledger's BASE SHA) and `VERIFY_SHA`,
 - the full-suite command, and the baseline's known failures from
   `reality.md` (a test that failed on BASE and still fails is not a
@@ -68,8 +68,9 @@ file paths and short values, never pasted content:
 
 Ask for this report, written to `<evidence>/report.md`, with a short copy
 returned. `sdlc advance` out of VERIFY reads the newest round's report: its
-first line must name the commit it checked, every row must pass, and the
-bite row must say BITES.
+first line must name the commit it checked, every row must pass, every C and
+S row whose check is a command must have a PASS row, and the bite row must
+say BITES.
 
 ```
 Commit: <VERIFY_SHA, full>
@@ -84,7 +85,14 @@ Findings: <numbered, each with the criterion it breaks and the log line>
 While it runs, do no work that touches the branch. When its report arrives,
 show the table in this conversation.
 
-## 4. FULL lane: the security reviewer, in parallel
+## 4. Your human partner's review skills, in parallel
+
+For each skill that `skills.md` marks `review`, start its reviewer in the
+same message as the verifier, as [skills.md](skills.md) § VERIFY says, and
+save its findings to `<evidence>/skill-<name>.md`. They join the fix wave
+like the security reviewer's.
+
+## 5. FULL lane: the security reviewer, in parallel
 
 In the FULL lane, dispatch `sdlc-security-reviewer` in the same message as
 the verifier: both are read-only on the branch, so they run side by side.
@@ -94,20 +102,20 @@ if you have that skill's path; otherwise `git log`, `git diff --stat` and
 `git diff -U10` for the range redirected into `<evidence>/package.diff`).
 It returns findings graded Critical, Important or Minor.
 
-## 5. Manual checks
+## 6. Manual checks
 
 `manual:` rows are not the verifier's. List them in the PR brief under
 "How to verify by hand", each with its exact steps; they are your human
 partner's at Gate 2.
 
-## 6. Findings: one fix wave, one re-verify
+## 7. Findings: one fix wave, one re-verify
 
 If anything failed (a check, the suite, the bite, a Critical or Important
 security finding):
 
 1. Load `systematic-debugging` before deciding anything about a failure you
    do not already understand.
-2. Load `receiving-code-review` for the security findings: verify each
+2. Load `receiving-code-review` for the security and skill-review findings: verify each
    against the code before accepting it.
 3. Dispatch **one** fix subagent (the general agent) with the full list of
    accepted findings, the evidence paths, the contract, and the rule that it

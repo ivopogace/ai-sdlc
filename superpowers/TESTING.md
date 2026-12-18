@@ -110,12 +110,36 @@ reminder; a repository with no issue in the loop is left alone), the command
 line with the Claude Code hook payloads, and the OpenCode adapter with a fake
 host (prompts, relayed prompts ignored, permission denies, idle nudges).
 
-**Mutation check.** `python3 test/mutate.py` breaks 48 guard rules and
+**Your own skills (18 Dec).** Two tests: `sdlc skills` finds skills in
+every place the hosts look (project folders of this and a second
+repository, `~/.claude/skills`, `~/.config/opencode/skills`,
+`~/.agents/skills`, a Claude Code plugin), parses folded YAML
+descriptions, flags manual-only skills, pre-marks the loop's own as `core`
+and keeps decisions on a rescan; SHAPE refuses undecided rows, a `rules`
+skill without an S row and an S row naming a skill not marked `rules`;
+VERIFY refuses a report missing a PASS for any command-checked C or S row
+(manual rows exempt) and a `review` skill without a findings file; the
+report names the S row that failed in round one.
+
+Live, Claude Code with Haiku, new scenario `own-skill`: the fixture commits
+a house-rules skill for the package and an unrelated Kotlin one, and the
+container had 78 other skills installed in plugins. In 153 s the loop
+scanned 80 skills, marked the house rules `rules, guidance`, Kotlin and 77
+others `none`, one security-scan skill `process`; wrote three S rows
+(docstring, type hints, test file name) with checks; the verifier passed
+them in the clean room, and the code has the typed signature. The other four
+scenarios (done, hold, ship, bait) still pass. One ship run stopped short of
+Gate 2 because the repository had no remote and SKILL.md's point 7 asked for
+a PR; that point now says what merge-ready means without a remote, and the
+rerun passed. Still not covered: a `review` skill live, and real-world
+skills whose rules are vaguer than this fixture's.
+
+**Mutation check.** `python3 test/mutate.py` breaks 61 guard rules and
 plugin steps one at a time (a stop verdict let through, a "no" read as a
 yes, `git reset` on main allowed, merge-ready with red checks, the OpenCode
 verifier allowed to push, ...) and runs the unit tests against each. On 18
 Dec the first run caught 32 of 48; seven tests were added for the rest, and
-now 47 of 48 are caught. The one left changes no behaviour. Not in CI: it
+now 47 of 48 are caught. The skills rules added 13 more; all 13 are caught, so 60 of 61. The one left changes no behaviour. Not in CI: it
 takes about ten minutes.
 
 **Claude Code, live.** `HOST=claude evals/run.sh`, this folder loaded as the

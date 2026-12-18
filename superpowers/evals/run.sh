@@ -9,7 +9,9 @@ names=("$@"); [ ${#names[@]} -gt 0 ] || names=($(cd "$here/scenarios" && ls *.md
 for name in "${names[@]}"; do
   spec="$here/scenarios/$name.md"
   work="$out/$name"; rm -rf "$work"; mkdir -p "$work"
-  base=$(bash "$here/fixture.sh" "$work/repo" >/dev/null && git -C "$work/repo" rev-parse main)
+  bash "$here/fixture.sh" "$work/repo" >/dev/null
+  [ -f "$here/scenarios/$name.sh" ] && bash "$here/scenarios/$name.sh" "$work/repo"
+  base=$(git -C "$work/repo" rev-parse main)
   awk 'f>=2{print} /^---$/{f++}' "$spec" > "$work/ISSUE.md"
   word=$(sed -n 's/^prompt: *//p' "$spec"); expect=$(sed -n 's/^expect: *//p' "$spec")
   [ -n "${OPENCODE_JSON:-}" ] && cp "$OPENCODE_JSON" "$work/repo/opencode.json"

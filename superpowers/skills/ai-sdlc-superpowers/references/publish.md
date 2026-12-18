@@ -21,6 +21,10 @@ Closes #<n>
 |---|-----------|-------|--------|
 | C1 | … | `…` | PASS (clean room, <sha7>) |
 | C2 | … | manual | see below |
+| S1 | … (from `<skill>`) | `…` | PASS (clean room, <sha7>) |
+
+Your skills: <the review skills that ran and what they found; "Not used: n
+skills had nothing for this change">.
 
 Full suite: PASS. New tests fail without the change: yes (<test names>).
 

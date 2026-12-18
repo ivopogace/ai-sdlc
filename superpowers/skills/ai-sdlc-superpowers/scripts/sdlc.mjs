@@ -6,6 +6,7 @@ const usage = `usage:
   sdlc status [key]                   stage, gates, next step
   sdlc gate <key> <1|2> <summary>     open a gate, then ask in your reply and end your turn
   sdlc advance <key> <STAGE> [note]   move on; refused unless the evidence is there
+  sdlc skills <key> [repo …]           list the person's installed skills into skills.md, to decide before Gate 1
   sdlc log <key> <text>               add a timestamped ledger line (rulings, verdicts, SHAs, PR)
   sdlc report <key>                   time per stage, time waiting on a person, rounds
   sdlc path <key>                     the issue's state directory
@@ -60,6 +61,9 @@ async function main() {
         return
       case "advance":
         console.log(engine.advance(process.cwd(), args[0], String(args[1] ?? "").toUpperCase(), args.slice(2).join(" ")))
+        return
+      case "skills":
+        console.log(engine.skills(process.cwd(), args[0], args.slice(1)))
         return
       case "log":
         console.log(engine.log(process.cwd(), args[0], args.slice(1).join(" ")))

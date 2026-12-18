@@ -18,6 +18,10 @@ none of them owns:
   write the code, from a clean checkout, with tests that must bite.
 - **Ceremony sized to the work**, so a one-line fix does not pay for a
   ten-task plan.
+- **Your human partner's own skills, checked.** Whatever skills they have
+  installed, the loop finds them, keeps the rules that apply to this change
+  as contract rows the verifier checks, and hands the rest to the right
+  task as guidance. No setup on their side.
 - **A pull request built for the human who reviews it**, and a ledger that
   measures where the time went.
 
@@ -57,7 +61,9 @@ each shown with output in this conversation, on the PR's current head commit:
    covered).
 7. The PR is out of draft, its body is the review brief from
    [references/publish.md](references/publish.md), and no review thread is
-   unanswered.
+   unanswered. A repository with no remote has no PR and no CI: the review
+   brief goes in the Gate 2 message, the ledger says "no remote", and the
+   person merges the local branch. That is still merge-ready; open Gate 2.
 
 Merging is your human partner's decision. Merge only when they say so in
 words, for this PR.
@@ -163,6 +169,13 @@ already said what they want" path: one message, design inside it. A DRIFTED
 or PARTLY DONE ticket is not: the message opens with what changed since the
 ticket and asks about whatever that change leaves open.
 
+Before that message, bring in your human partner's own skills with
+[references/skills.md](references/skills.md): `sdlc skills <key>` with
+every other repository the change touches, one small subagent per possibly
+relevant skill reading it in full, a decision for every row. Design skills
+(`guidance`) shape the design you propose. Their checkable rules become S
+rows in the contract.
+
 Fold the contract into that message, written with
 [references/contract.md](references/contract.md). Design and contract are
 one approval: that message is **Gate 1**. In the EXPRESS lane the message
@@ -192,8 +205,9 @@ branch.
 Load `writing-plans` and follow it, with the design doc as its Spec, every
 contract criterion verbatim in its Global Constraints, the contract's edge
 cases and "must not change" rows in its Review Focus, and every contract
-check in its closing section. Re-classify risk from the file map; a rise to
-R2 stops for Gate 1. Re-check the lane from the task count
+check in its closing section. Give each task a `Skills:` line with the `guidance` skills for its files
+([references/skills.md](references/skills.md) § 5). Re-classify risk from
+the file map; a rise to R2 stops for Gate 1. Re-check the lane from the task count
 ([references/lanes.md](references/lanes.md)).
 
 ### 5. BUILD
@@ -206,6 +220,9 @@ You are already in the issue's worktree on its branch. By lane:
   choice of inline execution for a short plan.
 - **FULL:** load `subagent-driven-development`.
 
+Whoever builds a task loads the skills on its `Skills:` line first (EXPRESS:
+the `guidance` skills for the files you change).
+
 A test or build failure the plan did not predict goes through
 `systematic-debugging` before any fix. When the executor finishes, copy its
 "Rulings I made" and "Deferred minors" into the ledger before anything
@@ -217,7 +234,8 @@ Load `verification-before-completion`, then read
 [references/verify.md](references/verify.md) and follow it: the hygiene
 scan, then a verifier subagent that did not write the code runs the contract
 in a clean room, proves the new tests bite and runs the full suite against
-the baseline. FULL also gets the security reviewer. Findings go to one fix
+the baseline. Skills marked `review` run as reviewers beside it. FULL also
+gets the security reviewer. Findings go to one fix
 subagent, then one re-verify. Show each check's result in this
 conversation: that output is the evidence.
 
@@ -265,6 +283,7 @@ model. Agent files decide unless your human partner configured otherwise.
 
 | Thought | Reality |
 |--------|---------|
+| "I loaded their skill, so their conventions are met" | Loading is not meeting. Its rules are met when their S rows pass in the clean room. |
 | "The ticket is clear, no need to look at the code first" | Clear and current are different things. GROUND-TRUTH first, every time. |
 | "It says `go`, so I'll skip brainstorming" | `go` skips Gate 1 only for a CURRENT ticket. A drifted one needs the conversation. |
 | "This bug doesn't reproduce, I'll fix what the ticket describes anyway" | Then you are fixing a guess. CANNOT REPRODUCE stops. |

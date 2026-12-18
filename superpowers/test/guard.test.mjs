@@ -31,11 +31,14 @@ const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, text)
 }
-const contract = (dir, key, { risk = 1, lane = "EXPRESS" } = {}) =>
+const contract = (dir, key, { risk = 1, lane = "EXPRESS", extra = "" } = {}) => {
   write(
     path.join(issue(dir, key), "contract.md"),
-    `# Contract: ${key}\n\nRisk: R${risk} (small)\nReality: CURRENT\nLane: ${lane}\nBase: main @ ${sh(dir, "rev-parse", "--short", "main")}\n\n## Criteria\n\n| # | When | then | Check | Pass when |\n|---|---|---|---|---|\n| C1 | x | y | \`pytest\` | exit 0 |\n`,
+    `# Contract: ${key}\n\nRisk: R${risk} (small)\nReality: CURRENT\nLane: ${lane}\nBase: main @ ${sh(dir, "rev-parse", "--short", "main")}\n\n## Criteria\n\n| # | When | then | Check | Pass when |\n|---|---|---|---|---|\n| C1 | x | y | \`pytest\` | exit 0 |\n${extra}`,
   )
+  const skills = path.join(issue(dir, key), "skills.md")
+  if (!fs.existsSync(skills)) write(skills, "# Skills\n\nScanned: 0 skills\n")
+}
 const refused = (fn, pattern) => assert.throws(fn, (e) => e instanceof engine.Refusal && pattern.test(e.message))
 const denied = (dir, action, resource) => engine.guard(dir, action, [resource])?.deny === true
 
@@ -478,4 +481,97 @@ test("the model cannot write guard lines into the ledger", () => {
   refused(() => engine.log(dir, "78", "stage BUILD"), /written by the guard/)
   refused(() => engine.log(dir, "78", "refused nothing"), /written by the guard/)
   assert.equal(engine.log(dir, "78", "Ruling: use the v2 API"), "logged")
+})
+
+// A home with skills in every place the hosts look, and a second repository with its own.
+function skillHome() {
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sdlc-home-")))
+  const skill = (dir, name, front) => write(path.join(dir, name, "SKILL.md"), `---\nname: ${name}\n${front}\n---\n\nBody.\n`)
+  skill(path.join(home, ".claude", "skills"), "sql-review", "description: >\n  Review SQL for N+1 queries\n  and missing indexes.")
+  skill(path.join(home, ".config", "opencode", "skills"), "web-conventions", 'description: "How components call the API"')
+  skill(path.join(home, ".claude", "plugins", "cache", "market", "kit", "1.0.0", "skills"), "a11y-check", "description: Accessibility review\nmetadata:\n  sdlc-role: review")
+  skill(path.join(home, ".claude", "skills"), "brainstorming", "description: Superpowers' own")
+  skill(path.join(home, ".agents", "skills"), "release-notes", "description: Write release notes\ndisable-model-invocation: true")
+  const other = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sdlc-other-")))
+  skill(path.join(other, ".agents", "skills"), "service-conventions", "description: Backend service rules")
+  return { home, other }
+}
+function withHome(home, fn) {
+  const saved = [process.env.HOME, process.env.XDG_CONFIG_HOME]
+  process.env.HOME = home
+  delete process.env.XDG_CONFIG_HOME
+  try {
+    return fn()
+  } finally {
+    process.env.HOME = saved[0]
+    if (saved[1] === undefined) delete process.env.XDG_CONFIG_HOME
+    else process.env.XDG_CONFIG_HOME = saved[1]
+  }
+}
+const decide = (dir, key, decisions) => {
+  const file = path.join(issue(dir, key), "skills.md")
+  let text = fs.readFileSync(file, "utf8")
+  for (const [name, decision] of Object.entries(decisions)) text = text.replace(new RegExp(`^\\| ${name} \\| [^|]* \\|`, "m"), `| ${name} | ${decision} |`)
+  write(file, text)
+}
+const S1 = "\n## From your skills\n\n| # | Rule | Check | Pass when | Skill |\n|---|---|---|---|---|\n| S1 | fixed query count | `pytest -k S1` | exit 0 | sql-review |\n"
+
+test("every installed skill is found, from every place and every repo the change touches, and gets a decision", () => {
+  const dir = repo()
+  const { home, other } = skillHome()
+  toShape(dir, "80", "CURRENT", "/ai-sdlc-superpowers 80 go")
+  refused(() => engine.skills(dir, "nope"), /not started/)
+  contract(dir, "80")
+  fs.rmSync(path.join(issue(dir, "80"), "skills.md"))
+  refused(() => engine.advance(dir, "80", "BUILD"), /no skills.md: run sdlc skills/)
+  const out = withHome(home, () => engine.skills(dir, "80", [other]))
+  assert.match(out, /6 skills found, 5 to decide/)
+  const text = fs.readFileSync(path.join(issue(dir, "80"), "skills.md"), "utf8")
+  assert.match(text, /\| sql-review \| \? \| +\| Review SQL for N\+1 queries and missing indexes\. \|/)
+  assert.match(text, /\| web-conventions \| \? \| +\| How components call the API \|/)
+  assert.match(text, /\| a11y-check \| \? \| hint: review \|/)
+  assert.match(text, /\| brainstorming \| core \|/)
+  assert.match(text, /\| release-notes \| \? \| +\| \(manual only\) Write release notes \|/)
+  assert.match(text, /\| service-conventions \| \? \|.*sdlc-other-/)
+  contract(dir, "80")
+  for (const name of ["sql-review", "web-conventions", "a11y-check", "release-notes", "service-conventions"])
+    refused(() => engine.advance(dir, "80", "BUILD"), new RegExp(`without a decision .*${name}`))
+  decide(dir, "80", { "sql-review": "rules", "web-conventions": "guidance", "a11y-check": "review", "release-notes": "process", "service-conventions": "maybe" })
+  refused(() => engine.advance(dir, "80", "BUILD"), /without a decision .*service-conventions/)
+  decide(dir, "80", { "service-conventions": "none" })
+  refused(() => engine.advance(dir, "80", "BUILD"), /marks sql-review as rules, but no S row/)
+  contract(dir, "80", { extra: S1.replace("sql-review |\n", "web-conventions |\n") })
+  refused(() => engine.advance(dir, "80", "BUILD"), /S1 names web-conventions, which skills.md does not mark as rules/)
+  contract(dir, "80", { extra: S1 })
+  // Scanning again keeps what was decided.
+  withHome(home, () => engine.skills(dir, "80", [other]))
+  assert.match(fs.readFileSync(path.join(issue(dir, "80"), "skills.md"), "utf8"), /\| sql-review \| rules \|/)
+  assert.match(engine.advance(dir, "80", "BUILD"), /BUILD/)
+  refused(() => engine.skills(dir, "80"), /before Gate 1/)
+})
+
+test("leaving VERIFY needs a PASS for every checked row, skill rows included, and the review skills' findings", () => {
+  const dir = repo()
+  const { home } = skillHome()
+  toShape(dir, "81", "CURRENT", "/ai-sdlc-superpowers 81 go")
+  withHome(home, () => engine.skills(dir, "81"))
+  decide(dir, "81", { "sql-review": "rules", "web-conventions": "guidance", "a11y-check": "review", "release-notes": "none" })
+  contract(dir, "81", { extra: `| C2 | x | y | manual: open /orders | the button shows |\n${S1}` })
+  engine.advance(dir, "81", "BUILD")
+  sh(dir, "switch", "-qc", "issue-81")
+  fs.writeFileSync(path.join(dir, "a.py"), "x = 81\n")
+  sh(dir, "commit", "-qam", "change")
+  engine.advance(dir, "81", "VERIFY")
+  engine.log(dir, "81", "Hygiene: clean")
+  const head = sh(dir, "rev-parse", "HEAD")
+  const round = (n, rows) => write(path.join(issue(dir, "81"), "evidence", `verify-${n}`, "report.md"), `Commit: ${head}\n\n| Check | Result |\n|---|---|\n${rows}| Bite | BITES |\n`)
+  round(1, "| S1 | FAIL |\n")
+  refused(() => engine.advance(dir, "81", "MERGE-READY"), /no PASS row for C1, S1/)
+  round(2, "| C1 | PASS |\n| S1 | PASS |\n")
+  refused(() => engine.advance(dir, "81", "MERGE-READY"), /a11y-check is marked review, but no evidence/)
+  write(path.join(issue(dir, "81"), "evidence", "verify-2", "skill-a11y-check.md"), "Reviewed the diff.\n")
+  refused(() => engine.advance(dir, "81", "MERGE-READY"), /a11y-check is marked review/)
+  write(path.join(issue(dir, "81"), "evidence", "verify-2", "skill-a11y-check.md"), "Findings: none\n")
+  assert.match(engine.advance(dir, "81", "MERGE-READY"), /MERGE-READY/)
+  assert.match(engine.report(dir, "81"), /Your skills: caught something: S1 sql-review \(failed in verify-1\)/)
 })
