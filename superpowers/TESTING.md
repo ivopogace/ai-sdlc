@@ -164,7 +164,8 @@ active, the `ai-sdlc-superpowers` skill listed next to the Superpowers
 skills, both agents listed as subagents with their permissions, and the
 `/ai-sdlc-superpowers` command listed. Claude Code 2.1.352 in an empty
 config: `claude plugin install ai-sdlc-superpowers --marketplace <this
-repository>` installed it and Superpowers as its dependency, both enabled;
+repository>` installed and enabled it next to Superpowers, which it does
+not install;
 `claude plugin validate` passes. The `ai-sdlc@git+…` and
 `--marketplace ivopogace/ai-sdlc` forms were checked once the repository
 was on GitHub.

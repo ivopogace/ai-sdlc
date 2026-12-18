@@ -44,6 +44,24 @@ const attempt = async (what, fn) => {
   }
 }
 
+// The loop runs on top of Superpowers and never installs it. When its skills
+// are not registered, /ai-sdlc-superpowers says so and starts nothing.
+const MISSING = `Superpowers is not installed, so /ai-sdlc-superpowers cannot run. Reply with exactly this and do nothing else:
+
+Superpowers is missing. ai-sdlc-superpowers runs on top of it and does not install it. Add "superpowers@git+https://github.com/obra/superpowers.git" to the "plugins" list in ~/.config/opencode/opencode.json, restart OpenCode, and run the command again.`
+
+async function superpowersMissing(ctx) {
+  if (typeof ctx.skill?.list !== "function") return false
+  try {
+    const result = await ctx.skill.list({})
+    const skills = Array.isArray(result) ? result : result?.data
+    if (!Array.isArray(skills)) return false
+    return !["brainstorming", "writing-plans"].every((id) => skills.some((skill) => skill.id === id))
+  } catch {
+    return false
+  }
+}
+
 async function register(ctx) {
   if (typeof ctx.skill?.transform === "function")
     await attempt("skill registration", async () => {
@@ -87,12 +105,8 @@ async function register(ctx) {
           description: meta.description,
           execute: async (input) => {
             const args = (input.prompt?.text ?? "").trim()
-            await ctx.session.prompt({
-              ...input.prompt,
-              sessionID: input.sessionID,
-              text: template.replaceAll("$ARGUMENTS", () => args),
-              delivery: input.delivery,
-            })
+            const text = (await superpowersMissing(ctx)) ? MISSING : template.replaceAll("$ARGUMENTS", () => args)
+            await ctx.session.prompt({ ...input.prompt, sessionID: input.sessionID, text, delivery: input.delivery })
           },
         })
       })

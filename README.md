@@ -8,7 +8,8 @@ Claude Code, or any host that can call three hooks.
 |---|---|---|
 | [superpowers](superpowers/README.md) | [Superpowers](https://github.com/obra/superpowers) 7.1+ | `/ai-sdlc-superpowers <issue>` |
 
-Install a loop as a plugin. OpenCode V2, in `~/.config/opencode/opencode.json`:
+Install a loop as a plugin, next to the skill set it runs on, which you
+install yourself (a loop stops and says so when it is missing). OpenCode V2, in `~/.config/opencode/opencode.json`:
 
 ```json
 { "plugins": [
@@ -17,8 +18,8 @@ Install a loop as a plugin. OpenCode V2, in `~/.config/opencode/opencode.json`:
 ] }
 ```
 
-Claude Code: `/plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc`
-(Superpowers comes with it). Details in each loop's README.
+Claude Code, with Superpowers installed:
+`/plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc`. Details in each loop's README.
 
 Each loop names its skill, command and state `ai-sdlc-<loop>`, so several
 can be installed side by side without one triggering for another.

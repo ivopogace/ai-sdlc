@@ -178,7 +178,9 @@ tools; a plain JavaScript plugin with JSON Schema inputs needs no build. There i
     can run it the same way. Each host installs it as its own kind of
     plugin from the same repository: OpenCode from a git plugin entry (the
     plugin registers the skill, agents and command), Claude Code from the
-    repository's marketplace (Superpowers comes along as a dependency).
+    repository's marketplace. Superpowers is a prerequisite the person
+    installs, never a bundled dependency; without it the loop stops at the
+    start and says so.
 
 17. **Evals, not anecdotes.** `evals/` builds a fixture repository with a
     real history (a rename the tickets do not know about), runs `/ai-sdlc-superpowers`

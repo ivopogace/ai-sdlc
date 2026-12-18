@@ -289,6 +289,21 @@ test("the OpenCode plugin registers the skill, both agents and the command", asy
   await commands[0].execute({ sessionID: "S", prompt: { text: " 42 go " }, delivery: "immediate" })
   assert.match(prompts[0].text, /follow it for: 42 go\n/)
   assert.equal(prompts[0].sessionID, "S")
+
+  const commandWith = async (skillIds) => {
+    const added = []
+    const sent = []
+    await plugin.setup({
+      session: { hook: async () => {}, get: async () => ({}), prompt: async (m) => void sent.push(m) },
+      permission: { hook: async () => {} },
+      skill: { list: async () => ({ data: skillIds.map((id) => ({ id })) }), transform: async () => {} },
+      command: { transform: async (fn) => fn({ add: (c) => added.push(c) }) },
+    })
+    await added[0].execute({ sessionID: "S", prompt: { text: "42" }, delivery: "immediate" })
+    return sent[0].text
+  }
+  assert.match(await commandWith(["opencode"]), /^Superpowers is not installed/)
+  assert.match(await commandWith(["brainstorming", "writing-plans"]), /follow it for: 42/)
 })
 
 test("a slash command or a question is not a yes", async () => {

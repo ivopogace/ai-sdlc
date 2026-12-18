@@ -13,8 +13,5 @@
       "description": "Issue to merge-ready PR on top of Superpowers, with a guard that keeps the loop honest.",
       "license": "MIT"
     }
-  ],
-  "allowCrossMarketplaceDependenciesOn": [
-    "anthropic-plugin-directory"
   ]
 }

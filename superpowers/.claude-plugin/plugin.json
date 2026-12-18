@@ -6,8 +6,5 @@
     "name": "Ivo Pogace"
   },
   "repository": "https://github.com/ivopogace/ai-sdlc",
-  "license": "MIT",
-  "dependencies": [
-    "superpowers@anthropic-plugin-directory"
-  ]
+  "license": "MIT"
 }
