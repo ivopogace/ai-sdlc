@@ -81,51 +81,43 @@ INTAKE ─► GROUND-TRUTH ─► SHAPE ─► Gate 1 ─► PLAN ─► BUILD �
 
 Node 18 or later, git, and `gh` (signed in) for PRs and CI. Without a
 remote the loop ends at a local branch with the PR body in the state
-directory. Superpowers 7.1.0 or later must be installed on the same host.
+directory. It runs on top of Superpowers 7.1.0 or later.
 
-**OpenCode V2.** Install Superpowers as a V2 plugin, then:
-
-```bash
-node install.mjs opencode          # into ~/.config/opencode (or give a path)
-```
-
-and add both to the `plugins` list of `~/.config/opencode/opencode.json`:
+**OpenCode V2** (2.0.4 or later). Add both plugins to the `plugins` list of
+`~/.config/opencode/opencode.json` and restart OpenCode:
 
 ```json
 { "plugins": [
   "superpowers@git+https://github.com/obra/superpowers.git",
-  "/home/you/.config/opencode/plugin/ai-sdlc-superpowers"
+  "ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git"
 ] }
 ```
 
-Prefer the global install: the loop moves the session into a new worktree,
-and an uncommitted project `.opencode/` is not in it.
+OpenCode fetches the repository itself. The plugin registers the skill,
+the `sdlc-verifier` and `sdlc-security-reviewer` agents, the
+`/ai-sdlc-superpowers` command and the guard; nothing is copied into your
+config. To use a clone instead, put the clone's absolute path in place of
+the `ai-sdlc@git+…` entry. To update, restart OpenCode; if it keeps an old
+commit, clear its package cache, as for Superpowers.
 
-**Claude Code.** Install Superpowers (`/plugin marketplace add
-obra/superpowers-marketplace`, `/plugin install superpowers`), then build
-this as a Claude Code plugin and load it:
+**Claude Code** (2.1.275 or later). One command, in a session:
 
-```bash
-node install.mjs claude ~/claude-plugins/ai-sdlc-superpowers
-claude --plugin-dir ~/claude-plugins/ai-sdlc-superpowers
+```
+/plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc
 ```
 
-or add that directory to a local marketplace and `/plugin install` it. The
-skill is its own command: `/ai-sdlc-superpowers 42` (fully qualified,
+(or `claude plugin install ai-sdlc-superpowers --marketplace ivopogace/ai-sdlc`
+from a terminal). It adds this repository as the `ai-sdlc` marketplace and
+installs Superpowers with it from the Anthropic plugin directory. If you
+already have Superpowers from `obra/superpowers-marketplace`, remove that
+copy so its skills are not listed twice:
+`/plugin uninstall superpowers@superpowers-marketplace`. Update with
+`/plugin marketplace update ai-sdlc`. The skill is its own command:
+`/ai-sdlc-superpowers 42` (fully qualified,
 `/ai-sdlc-superpowers:ai-sdlc-superpowers`).
 
-**Another host** that loads Agent Skills: copy `skills/ai-sdlc-superpowers`
-where it looks for skills. The `sdlc` command line works anywhere, but
-without the hooks nothing records the person's gate answers or refuses a
-merge; [hosts.md](skills/ai-sdlc-superpowers/references/hosts.md) says what to
-wire up. The hooks are three calls into `scripts/engine.mjs`: `humanSaid`
-on each prompt the person types, `guard` before each shell command or file
-edit, `idle` when the session stops.
-
-The guard's state is kept outside the repository
-(`~/.local/state/ai-sdlc-superpowers/`, or `$SDLC_STATE_HOME`); the guard
-refuses edits and commands that touch it. It acts only in a repository with
-an issue in the loop; your other work is left alone.
+**Another host.** Point it at `skills/ai-sdlc-superpowers/` and see
+[references/hosts.md](skills/ai-sdlc-superpowers/references/hosts.md#without-hooks).
 
 ## Use
 
@@ -178,11 +170,11 @@ skills/ai-sdlc-superpowers/             the same on every host
   scripts/sdlc.mjs                   its command line, and the Claude Code hook entry
   scripts/ticket-drift               what moved in the code since the ticket
   scripts/clean-room                 run a command in a throwaway checkout; bite mode
-agents/                              sdlc-verifier, sdlc-security-reviewer (bodies; the installer adds each host's tool limits)
-commands/ai-sdlc-superpowers.md       the OpenCode command (in Claude Code the skill is the command)
-hosts/opencode/plugin/               the OpenCode adapter: prompt, permission and idle hooks
-hosts/claude/                        the Claude Code plugin manifest and hooks.json
-install.mjs                          builds the install for a host
+agents/                              sdlc-verifier, sdlc-security-reviewer (Claude Code tool limits in the file; OpenCode's in the plugin)
+.claude-plugin/plugin.json           this folder is the Claude Code plugin (the marketplace is ../.claude-plugin)
+hooks/hooks.json                     the Claude Code guard hooks
+hosts/opencode/index.js              the OpenCode plugin: registers skill, agents, command; prompt, permission and idle hooks
+hosts/opencode/command.md            the OpenCode /ai-sdlc-superpowers command (in Claude Code the skill is the command)
 test/guard.test.mjs                  unit tests for the engine and both adapters (node --test test/*.test.mjs)
 evals/                               live scenarios on a real host, graded from git and the ledger (HOST=opencode|claude)
 ```

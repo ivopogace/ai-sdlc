@@ -1,8 +1,0 @@
-{
-  "name": "ai-sdlc-superpowers-guard",
-  "version": "0.1.0",
-  "description": "Keeps the ai-sdlc-superpowers loop honest: stages move on evidence, gates only a person answers, merge and push guards, an idle autopilot.",
-  "type": "module",
-  "main": "index.js",
-  "license": "MIT"
-}

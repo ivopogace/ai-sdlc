@@ -6,7 +6,8 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import * as engine from "../skills/ai-sdlc-superpowers/scripts/engine.mjs"
-import plugin from "../hosts/opencode/plugin/ai-sdlc-superpowers/index.js"
+import plugin from "../hosts/opencode/index.js"
+import rootPlugin from "../../index.js"
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const cli = path.join(root, "skills/ai-sdlc-superpowers/scripts/sdlc.mjs")
@@ -255,6 +256,39 @@ test("the OpenCode adapter: prompts, relayed prompts, permissions, idle", async 
   assert.equal(synthetic.length, 0)
   await hooks["experimental.idle"]({ sessionID: "S", background: [] })
   assert.match(synthetic[0].text, /41 is at BUILD/)
+})
+
+test("the OpenCode plugin registers the skill, both agents and the command", async () => {
+  assert.equal(rootPlugin, plugin)
+  const skills = []
+  const agents = {}
+  const commands = []
+  const prompts = []
+  const editor = {
+    update: (id, fn) => {
+      const item = agents[id] ?? { id, permissions: [{ action: "*", resource: "*", effect: "allow" }] }
+      fn(item)
+      agents[id] = item
+    },
+  }
+  await plugin.setup({
+    session: { hook: async () => {}, get: async () => ({}), prompt: async (m) => void prompts.push(m) },
+    permission: { hook: async () => {} },
+    skill: { transform: async (fn) => fn({ add: (s) => skills.push(s) }) },
+    agent: { transform: async (fn) => fn(editor) },
+    command: { transform: async (fn) => fn({ add: (c) => commands.push(c) }) },
+  })
+  assert.equal(skills.length, 1)
+  assert.equal(skills[0].id, "ai-sdlc-superpowers")
+  assert.ok(fs.existsSync(skills[0].path) && /^# Superpowers SDLC/m.test(skills[0].content))
+  assert.deepEqual(Object.keys(agents).sort(), ["sdlc-security-reviewer", "sdlc-verifier"])
+  assert.equal(agents["sdlc-verifier"].mode, "subagent")
+  assert.ok(!agents["sdlc-verifier"].system.startsWith("---"))
+  assert.deepEqual(agents["sdlc-verifier"].permissions.at(-1), { action: "shell", resource: "gh *", effect: "deny" })
+  assert.equal(commands[0].name, "ai-sdlc-superpowers")
+  await commands[0].execute({ sessionID: "S", prompt: { text: " 42 go " }, delivery: "immediate" })
+  assert.match(prompts[0].text, /follow it for: 42 go\n/)
+  assert.equal(prompts[0].sessionID, "S")
 })
 
 test("a slash command or a question is not a yes", async () => {
