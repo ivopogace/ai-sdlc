@@ -392,6 +392,8 @@ test("verify: rows pass at HEAD, criteria bite, must-not-change rows hold, untes
   review(dir, "18", 1)
   refused(() => engine.advance(t, "18", "MERGE-READY"), new RegExp(`part ${survivor[1]} of the change survives every check`))
   engine.log(t, "18", `Survivor ${survivor[1]}: callers may pass nothing`)
+  refused(() => engine.log(t, "18", "verified by hand [guard]"), /are written by the guard|guard/)
+  refused(() => engine.log(t, "18", "Verify 2: all pass"), /guard/)
   engine.advance(t, "18", "MERGE-READY")
   assert.ok(!denied(t, "shell", "git push -u origin 18-reverse-words"), "after verify, the branch is pushed")
   for (const force of ["git push --force origin 18-reverse-words", "git push -f origin 18-reverse-words", "git push --force-with-lease", "git push origin +18-reverse-words"])
@@ -633,9 +635,14 @@ test("your skills: found in every place, Matt Pocock's pre-marked core, other lo
     ],
   })
   engine.redRun(dir, "25")
+  const good = fs.readFileSync(path.join(sdir(dir, "25"), "contract.md"), "utf8")
+  write(path.join(sdir(dir, "25"), "contract.md"), good.replace("| house-rules |\n", "| house-rules |\n| S2 | x | `true` | exit 0 | reviewer |\n"))
+  refused(() => engine.advance(dir, "25", "BUILD"), /S2 names reviewer, which skills\.md does not mark as rules/)
+  write(path.join(sdir(dir, "25"), "contract.md"), good)
   engine.skills(dir, "25", [other])
   assert.match(fs.readFileSync(file, "utf8"), /^\| house-rules \| rules, guidance \|/m, "a rescan keeps decisions")
   engine.advance(dir, "25", "BUILD")
+  refused(() => engine.skills(dir, "25", [other]), /skills are decided before Gate 1/)
   const t = tree(dir, "25")
   commit(t, "lib.mjs", `\n/** Reverses the words. */${REVERSE}`)
   engine.advance(t, "25", "VERIFY")
@@ -714,7 +721,15 @@ test("the OpenCode plugin registers the skill, both agents and the command, says
     agent: { transform: async (fn) => fn(editor) },
     command: { transform: async (fn) => fn({ add: (c) => set.commands.push(c) }) },
   })
-  await rootPlugin.setup(ctx(["tdd", "code-review", "grilling"]))
+  // A package manager may drop the executable bit; setup puts it back.
+  fs.chmodSync(cli, 0o644)
+  try {
+    await rootPlugin.setup(ctx(["tdd", "code-review", "grilling"]))
+  } finally {
+    const mode = fs.statSync(cli).mode
+    fs.chmodSync(cli, 0o755)
+    assert.equal(mode & 0o111, 0o111, "setup makes sdlc.mjs executable")
+  }
   assert.deepEqual(set.skills.map((s) => s.id), ["ai-sdlc-pocock"], "options.loops keeps the Superpowers loop out")
   assert.ok(/^# Matt Pocock SDLC/m.test(set.skills[0].content))
   assert.deepEqual(Object.keys(set.agents).sort(), ["ai-sdlc-pocock-implementer", "ai-sdlc-pocock-security"])

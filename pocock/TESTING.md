@@ -31,8 +31,11 @@ protected (among them: force-pushes after verify, a review of another
 commit, R2 without a security review, a flaky row counting as a pass) and
 one real bug: the clean room inherited the caller's environment, so under
 a test runner the suite silently ran nothing. All are fixed and tested. The
-second pass: every rule caught except one whose break changes no behaviour
-(an undo that cannot fail on a fresh checkout), listed as equivalent.
+second pass found four more (a forged `[guard]` ledger line, an S row
+naming a skill not marked rules, rescanning skills after Gate 1, the
+OpenCode adapter not restoring the scripts' executable bit), now tested
+too. Every rule is caught except one whose break changes no behaviour (an
+undo that cannot fail on a fresh checkout), listed as equivalent.
 
 ## Live runs in Claude Code
 
