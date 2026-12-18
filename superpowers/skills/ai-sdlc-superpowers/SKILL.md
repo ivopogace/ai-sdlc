@@ -61,7 +61,9 @@ each shown with output in this conversation, on the PR's current head commit:
    covered).
 7. The PR is out of draft, its body is the review brief from
    [references/publish.md](references/publish.md), and no review thread is
-   unanswered.
+   unanswered. A repository with no remote has no PR and no CI: the review
+   brief goes in the Gate 2 message, the ledger says "no remote", and the
+   person merges the local branch. That is still merge-ready; open Gate 2.
 
 Merging is your human partner's decision. Merge only when they say so in
 words, for this PR.
