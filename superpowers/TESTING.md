@@ -110,6 +110,14 @@ reminder; a repository with no issue in the loop is left alone), the command
 line with the Claude Code hook payloads, and the OpenCode adapter with a fake
 host (prompts, relayed prompts ignored, permission denies, idle nudges).
 
+**Mutation check.** `python3 test/mutate.py` breaks 48 guard rules and
+plugin steps one at a time (a stop verdict let through, a "no" read as a
+yes, `git reset` on main allowed, merge-ready with red checks, the OpenCode
+verifier allowed to push, ...) and runs the unit tests against each. On 18
+Dec the first run caught 32 of 48; seven tests were added for the rest, and
+now 47 of 48 are caught. The one left changes no behaviour. Not in CI: it
+takes about ten minutes.
+
 **Claude Code, live.** `HOST=claude evals/run.sh`, this folder loaded as the
 plugin with `--plugin-dir` next to Superpowers'
 own Claude Code plugin, `--permission-mode bypassPermissions` (the guard's
