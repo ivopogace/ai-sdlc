@@ -175,8 +175,12 @@ tools; a plain JavaScript plugin with JSON Schema inputs needs no build. There i
     plugin hooks, and Claude Code's `UserPromptSubmit`, `PreToolUse` and
     `Stop` command hooks (which also say which subagent is calling and
     which background tasks are running). Any host with those three events
-    can run it the same way. The installer writes each host's agent tool
-    limits and puts the files where that host looks.
+    can run it the same way. Each host installs it as its own kind of
+    plugin from the same repository: OpenCode from a git plugin entry (the
+    plugin registers the skill, agents and command), Claude Code from the
+    repository's marketplace. Superpowers is a prerequisite the person
+    installs, never a bundled dependency; without it the loop stops at the
+    start and says so.
 
 17. **Evals, not anecdotes.** `evals/` builds a fixture repository with a
     real history (a rename the tickets do not know about), runs `/ai-sdlc-superpowers`

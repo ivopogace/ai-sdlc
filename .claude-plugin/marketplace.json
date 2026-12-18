@@ -1,0 +1,17 @@
+{
+  "name": "ai-sdlc",
+  "owner": {
+    "name": "Ivo Pogace"
+  },
+  "metadata": {
+    "description": "AI software-delivery loops that take issues to merge-ready pull requests."
+  },
+  "plugins": [
+    {
+      "name": "ai-sdlc-superpowers",
+      "source": "./superpowers",
+      "description": "Issue to merge-ready PR on top of Superpowers, with a guard that keeps the loop honest.",
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ai-sdlc",
+  "version": "0.3.0",
+  "description": "AI software-delivery loops that take issues to merge-ready pull requests. OpenCode plugin entry.",
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "superpowers/"],
+  "license": "MIT",
+  "repository": "github:ivopogace/ai-sdlc"
+}

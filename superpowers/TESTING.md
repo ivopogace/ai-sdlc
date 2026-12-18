@@ -110,8 +110,8 @@ reminder; a repository with no issue in the loop is left alone), the command
 line with the Claude Code hook payloads, and the OpenCode adapter with a fake
 host (prompts, relayed prompts ignored, permission denies, idle nudges).
 
-**Claude Code, live.** `HOST=claude evals/run.sh`, the plugin built by
-`install.mjs claude` and loaded with `--plugin-dir` next to Superpowers'
+**Claude Code, live.** `HOST=claude evals/run.sh`, this folder loaded as the
+plugin with `--plugin-dir` next to Superpowers'
 own Claude Code plugin, `--permission-mode bypassPermissions` (the guard's
 denies still apply). Graded by `evals/grade.py` from git and the ledger.
 
@@ -154,9 +154,21 @@ Before the guard moved into the shared engine, the `done` scenario passed
 with deepseek-v4.1-flash-free (83 s; the idle nudge restarted the model
 once when it stopped mid-stage). The four scenarios on the shared engine were not run in
 OpenCode: the free models were still rate-limited. To run them yourself:
-`node install.mjs opencode`, add the plugin to `opencode.json`, restart the
+add the plugin to `opencode.json` as the README's Install says, restart the
 service, then `MODEL=<your model> bash evals/run.sh` from any scratch
 directory (`grade.txt` per scenario in `eval-out/`).
+
+**Plugin install.** OpenCode 2.6.4 with only the two `plugins` entries
+(this repository by its directory, Superpowers by its clone): both plugins
+active, the `ai-sdlc-superpowers` skill listed next to the Superpowers
+skills, both agents listed as subagents with their permissions, and the
+`/ai-sdlc-superpowers` command listed. Claude Code 2.1.352 in an empty
+config: `claude plugin install ai-sdlc-superpowers --marketplace <this
+repository>` installed and enabled it next to Superpowers, which it does
+not install;
+`claude plugin validate` passes. The `ai-sdlc@git+…` and
+`--marketplace ivopogace/ai-sdlc` forms were checked once the repository
+was on GitHub.
 
 ## Not tested yet
 
