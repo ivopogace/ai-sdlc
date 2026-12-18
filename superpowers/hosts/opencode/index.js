@@ -99,9 +99,21 @@ async function register(ctx) {
     })
 }
 
+// A package manager may drop the executable bit; the skill runs these directly.
+function executable() {
+  for (const name of ["clean-room", "ticket-drift", "sdlc.mjs"]) {
+    const file = path.join(skillDir, "scripts", name)
+    try {
+      const mode = fs.statSync(file).mode
+      if ((mode & 0o111) !== 0o111) fs.chmodSync(file, mode | 0o755)
+    } catch {}
+  }
+}
+
 export async function setup(ctx) {
   // OpenCode V1 also calls setup, with a context that lacks the V2 domains.
   if (!ctx?.session || typeof ctx.session.hook !== "function") return
+  executable()
   await register(ctx)
 
   const engine = await import(pathToFileURL(enginePath).href)
