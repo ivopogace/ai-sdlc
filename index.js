@@ -5,9 +5,9 @@
 // in its options: { "package": "ai-sdlc@git+…", "options": { "loops": ["pocock"] } }.
 import superpowers from "./superpowers/hosts/opencode/index.js"
 import pocock from "./pocock/hosts/opencode/index.js"
-import pair from "./pair/hosts/opencode/index.js"
+import preview from "./preview/hosts/opencode/index.js"
 
-export const loops = { superpowers, pocock, pair }
+export const loops = { superpowers, pocock, preview }
 
 export async function setup(ctx) {
   const wanted = Array.isArray(ctx?.options?.loops) ? ctx.options.loops : Object.keys(loops)

@@ -66,7 +66,7 @@ for (const entry of market.plugins ?? []) {
       if (sub === "skills" && meta.name !== name) fail(`${path.relative(root, file)}: name ${meta.name} is not ${name}`)
     }
   }
-  for (const script of ["clean-room", "ticket-drift", "sdlc.mjs", "pair.mjs"].map((s) => path.join(dir, "skills", entry.name, "scripts", s)))
+  for (const script of ["clean-room", "ticket-drift", "sdlc.mjs", "preview.mjs"].map((s) => path.join(dir, "skills", entry.name, "scripts", s)))
     if (fs.existsSync(script) && !(fs.statSync(script).mode & 0o100)) fail(`${path.relative(root, script)} is not executable`)
 }
 
