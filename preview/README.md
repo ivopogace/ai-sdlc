@@ -82,6 +82,59 @@ before starting against anything that is not local, prefers a build over a
 dev server when you are not testing hot reload, and never runs
 OpenTunnel's own `down` or `delete` without the session's profile.
 
+## Privacy, GDPR (DSGVO) and the relay
+
+Read this before you share a link with anyone but yourself. It is what the
+OpenTunnel project documents (checked 19 Dec 2026), not legal advice.
+
+**What the relay can and cannot see.** TLS ends on your machine, so the
+hosted relay never sees page content, form input or cookies. It does see
+every visitor's IP address, the link's hostname, and when and how much
+data flows. Its docs say visitor addresses are kept as rate-limit keys
+(pruned every five minutes) and that usage analytics are sent in batches.
+They state no retention period for logs or analytics.
+
+**Who runs it, and where.** The hosted service runs on Fly.io (regions in
+Europe and elsewhere), with its database on AWS us-east-1 (PlanetScale) and
+Cloudflare in front of the main domain. The project publishes no operator
+company or country, no privacy policy, no terms and no data processing
+agreement (DPA).
+
+**What that means under the GDPR.** An IP address is personal data. When
+only you open the link with test data, the data in play is your own.
+Sharing the link with anyone else (a colleague, a tester, a client) sends
+their IP address to a US-hosted service that has no DPA and no stated
+transfer safeguard. If you test for a company or a client, that makes you
+or your employer the controller, without the Art. 28 contract or the
+Chapter V transfer basis the GDPR expects. So:
+
+- **Fine:** you, on your own devices, with test data.
+- **Check first** with your data protection officer or your client: other
+  people opening the link, especially for work.
+- **Never:** real customer or personal data in the app (a production copy,
+  real accounts, real mail). The skill refuses this anyway.
+- **Need it EU-only?** Self-host the relay
+  ([server docs](https://github.com/anomalyco/opentunnel/blob/dev/docs/server.md#self-hosting))
+  and set `OPENTUNNEL_API` to it before running `/ai-sdlc-preview`; every
+  helper command passes it to the CLI. Dev servers' host settings then
+  allow your relay's domain instead of `.opentunnel.xyz`.
+
+**Other risks to know.**
+
+- **A link is not a login.** Anyone who has the URL can reach the app until
+  it closes. Don't paste it into public chats or tickets.
+- **A dev server shows your source.** It serves the project's files, source
+  maps included. When you are not testing hot reload, prefer a build, which
+  the skill already does.
+- **Your machine's network comes along.** The app can reach whatever your
+  laptop reaches: a company VPN, a local database, internal APIs. Visitors
+  can't open those directly, but a bug in the app can expose them.
+- **Company policy.** Many companies forbid tunnels from work machines.
+  Check yours.
+- **Third-party scripts still run.** Analytics, fonts and chat widgets in
+  the app call their own servers from the visitor's browser, as they do in
+  production.
+
 ## Network
 
 In a sandbox with an outbound allowlist, allow `opentunnel.xyz`,

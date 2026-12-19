@@ -429,7 +429,7 @@ async function upUnlocked({ dir = ".", to, ttl, also = false } = {}) {
   if (app && !also && app.port !== wantPort)
     return { ok: false, error: app.port ? `preview start found the app on ${app.target}, not ${want}: use that target` : "preview start has not found the app answering yet: fix the start first (its log), then preview up the target it prints" }
   const add = ot(s.profile, ["route", "add", want])
-  const url = add.out.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.opentunnel\.xyz/)?.[0]
+  const url = add.out.match(/https:\/\/[a-z0-9-]+\.[a-z0-9.-]+[a-z]/)?.[0] // opentunnel.xyz, or a self-hosted relay's domain (OPENTUNNEL_API)
   if (!add.ok || !url) {
     journal("up-failed", { session: s.name, target: want })
     return { ok: false, error: add.out.trim().split("\n").slice(-3).join("\n"), why: tunnelTrouble(add.out) }

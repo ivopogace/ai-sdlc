@@ -444,3 +444,19 @@ test("up refuses a target that is not the app preview start found, and two ups a
     box.restore()
   }
 })
+
+test("a self-hosted relay (OPENTUNNEL_API) works: the URL on its own domain is used", async () => {
+  const box = sandbox()
+  process.env.FAKE_OT_DOMAIN = "tunnel.example.eu"
+  process.env.OPENTUNNEL_API = "https://api.tunnel.example.eu"
+  try {
+    const r = await td.up({ dir: box.repo, to: 5173, ttl: "0" })
+    assert.equal(r.ok, true)
+    assert.match(r.url, /^https:\/\/[a-z0-9]{16}\.[a-z0-9]+\.tunnel\.example\.eu$/)
+    assert.equal((await td.down({ dir: box.repo })).closed, true)
+  } finally {
+    delete process.env.FAKE_OT_DOMAIN
+    delete process.env.OPENTUNNEL_API
+    box.restore()
+  }
+})
