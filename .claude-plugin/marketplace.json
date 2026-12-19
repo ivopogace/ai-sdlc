@@ -18,6 +18,12 @@
       "source": "./pocock",
       "description": "Issue to merge-ready PR on top of Matt Pocock's skills, with a guard that runs every check itself.",
       "license": "MIT"
+    },
+    {
+      "name": "ai-sdlc-pair",
+      "source": "./pair",
+      "description": "Pair testing on a public link: starts any app, exposes it with OpenTunnel, and judges each finding you report.",
+      "license": "MIT"
     }
   ]
 }
