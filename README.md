@@ -2,11 +2,16 @@
 
 [![CI](https://github.com/ivopogace/ai-sdlc/actions/workflows/ci.yml/badge.svg)](https://github.com/ivopogace/ai-sdlc/actions/workflows/ci.yml)
 
-AI software-delivery loops: each takes issues to merge-ready pull requests
-on top of one skill set, and each lives in its own folder. A third loop,
-pair, sits in front of them: you test the running app on a public link,
-the agent judges each finding, and the findings become issues for them. They are agent-agnostic: the same skill and guard run in OpenCode,
-Claude Code, or any host that can call three hooks.
+AI software-delivery loops, each in its own folder and agent-agnostic: the
+same skill and guard run in OpenCode, Claude Code, or any host that can
+call three hooks.
+
+- **Delivery loops** take an issue to a merge-ready pull request on top of
+  one skill set: superpowers and pocock.
+- **pair** comes before them: you test the running app on a public link,
+  the agent judges each finding (bug, design critique, not reproduced),
+  and each finding becomes an issue with a failing check, ready for a
+  delivery loop. After the merge, run it again to see the fix on a phone.
 
 | Loop | Built on | Start it with |
 |---|---|---|

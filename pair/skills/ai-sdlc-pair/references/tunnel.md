@@ -5,47 +5,53 @@ gives a local port a public `https://<route>.<tunnel>.opentunnel.xyz`
 address. The TLS ends on this machine, so the relay never sees the traffic
 in plain text, and websockets (hot reload) pass through.
 
-## Install
+## How the helper runs it
 
-The npm package `opentunnel` is a small launcher for a prebuilt binary.
-Install it outside the repository, so nothing lands in the project:
+`pair up`, `pair check`, `pair down` and `pair status` are the only way
+this skill touches OpenTunnel. They:
 
-```bash
-npm install --silent --prefix ~/.ai-sdlc-pair/cli opentunnel
-echo 'OT="$HOME/.ai-sdlc-pair/cli/node_modules/.bin/opentunnel"' >> ~/.ai-sdlc-pair/<repo>.env
-```
+- install the CLI on first use into `~/.ai-sdlc-pair/cli`
+  (`npm install --prefix ~/.ai-sdlc-pair/cli opentunnel@0.7`), never into
+  the project;
+- pass `--profile ai-sdlc-pair-<repo>-<hash>` on every call. One profile
+  owns one tunnel, so the person's own tunnel (the `default` profile) and
+  another repository's pair session are never touched, and `down` can
+  delete this tunnel without asking;
+- pass `--ca-cert` when a TLS-inspecting proxy is set (below);
+- keep the session in `~/.ai-sdlc-pair/<repo>-<hash>.json` and every
+  `up`, `check` and `down` in `~/.ai-sdlc-pair/log.jsonl`;
+- leave a small watchdog that runs `down` when the session expires (four
+  hours by default), so a session that ended without step 8 still closes.
+
+Without `--name` a route gets a random 16-character name, so its URL
+cannot be guessed; the helper never names one.
 
 ## Network: allowlist and proxies
 
 - A sandbox or cloud container with an outbound allowlist must allow
-  `opentunnel.xyz`, `api.opentunnel.xyz` and `*.opentunnel.xyz`. Check
-  first: `curl -sS -o /dev/null -w '%{http_code}\n' https://opentunnel.xyz/`
-  answers 200; a 403 on CONNECT means the host is not allowed. Stop there
-  and tell your human partner which host to add, in which setting; do not
-  look for a way round it.
-- Behind an HTTPS proxy that inspects TLS (common in cloud agent sandboxes),
-  the CLI goes through `HTTPS_PROXY` by itself but must trust the proxy's
-  CA: pass `--ca-cert <bundle>` (or set `OPENTUNNEL_CA_CERT`). `pair ca`
-  prints the bundle named by `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`,
-  `REQUESTS_CA_BUNDLE` or `CURL_CA_BUNDLE` when a proxy is set. Never turn
-  TLS verification off and never unset the proxy.
+  `opentunnel.xyz`, `api.opentunnel.xyz` and `*.opentunnel.xyz`. `pair up`
+  says so in `why` when the proxy refuses. Stop there and tell your human
+  partner which hosts to add, in which setting; do not look for a way
+  round it.
+- Behind an HTTPS proxy that inspects TLS (common in cloud agent
+  sandboxes), the CLI goes through `HTTPS_PROXY` by itself but must trust
+  the proxy's CA. The helper passes `--ca-cert` with the bundle named by
+  `OPENTUNNEL_CA_CERT`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`,
+  `REQUESTS_CA_BUNDLE` or `CURL_CA_BUNDLE` (`pair ca` prints which). Never
+  turn TLS verification off and never unset the proxy.
 - On a plain laptop network neither applies.
 
-## Commands
+## By hand, only to debug
 
 ```bash
-$OT route add 5173              # first run: creates the tunnel, waits for its certificate (under a minute), prints the URL, starts the service
-$OT route add 5173              # again with the same target: keeps the same route and URL
-$OT route add 127.0.0.1:8080    # a host:port target
-$OT route list                  # the URLs again
-$OT status                      # routes, and "Service: connected"
-$OT route remove <route>
-$OT down                        # stop the service (and its start at login)
-$OT delete --yes                # drop the tunnel and its hostname for good
-$OT serve                       # foreground service, for containers without systemd
+OT="$HOME/.ai-sdlc-pair/cli/node_modules/.bin/opentunnel"
+P=$(node <skill>/scripts/pair.mjs status | node -pe 'JSON.parse(require("fs").readFileSync(0)).profile')
+$OT status --profile "$P"       # routes, and "Service: connected"
+$OT route list --profile "$P"
 ```
 
-Leave the random route name: `--name` makes a readable, guessable URL.
+Always with `--profile`: OpenTunnel's commands without it act on the
+person's own tunnel.
 
 ## Outside check with headless Playwright
 

@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// A stand-in for the OpenTunnel CLI: the same commands and output shapes,
+// state in $FAKE_OT_DIR/<profile>.json, every call logged to $FAKE_OT_DIR/calls.log.
+import fs from "node:fs"
+import path from "node:path"
+const dir = process.env.FAKE_OT_DIR
+const argv = process.argv.slice(2)
+fs.appendFileSync(path.join(dir, "calls.log"), JSON.stringify(argv) + "\n")
+const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined)
+const profile = opt("--profile") ?? "default"
+const words = argv.filter((a, i) => !a.startsWith("--") && !["--profile", "--ca-cert"].includes(argv[i - 1]))
+const file = path.join(dir, `${profile}.json`)
+const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { tunnel: undefined, routes: {}, service: "stopped" }
+const saveState = () => fs.writeFileSync(file, JSON.stringify(state))
+const rand = (n) => [...Array(n)].map(() => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("")
+if (process.env.FAKE_OT_FAIL) {
+  console.error(process.env.FAKE_OT_FAIL)
+  process.exit(1)
+}
+if (process.env.FAKE_OT_DELAY) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_OT_DELAY))
+const [a, b, c] = words
+if (a === "route" && b === "add") {
+  state.tunnel ??= rand(12)
+  let name = Object.keys(state.routes).find((r) => state.routes[r] === c)
+  if (!name) state.routes[(name = rand(16))] = c
+  state.service = "connected"
+  saveState()
+  console.log(`Added route ${name} → ${c}\nhttps://${name}.${state.tunnel}.opentunnel.xyz`)
+} else if (a === "route" && b === "list") {
+  const rows = Object.entries(state.routes)
+  console.log(rows.length ? rows.map(([r, t]) => `${r}  →  ${t}`).join("\n") : "No routes configured.")
+} else if (a === "route" && b === "remove") {
+  delete state.routes[c]
+  saveState()
+  console.log(`Removed route ${c}`)
+} else if (a === "down") {
+  state.service = "stopped"
+  saveState()
+  console.log(`Disconnected profile ${profile}.`)
+} else if (a === "delete") {
+  if (!argv.includes("--yes")) process.exit(2)
+  state.tunnel = undefined
+  saveState()
+  console.log(`Deleted the tunnel for profile ${profile}.`)
+} else if (a === "status") {
+  const rows = Object.entries(state.routes).map(([r, t]) => `${r}.${state.tunnel}.opentunnel.xyz  →  ${t}`)
+  console.log(`Profile: ${profile}\n\n${rows.join("\n") || "No routes configured."}\n\nService: ${state.service}`)
+} else process.exit(2)

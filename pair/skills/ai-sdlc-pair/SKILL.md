@@ -25,11 +25,15 @@ The helper in this skill's `scripts/` is written `pair` below: run it as
 command in the background, or loads a skill, is in
 [references/hosts.md](references/hosts.md).
 
-Keep the session's values (the tunnel command, the URL, the port, the
-server's process or task id, a throwaway password) in one file outside the
-repository, `~/.ai-sdlc-pair/<repo name>.env`, and source it at the start of
-every later command: shell variables do not survive between tool calls on
-most hosts.
+The helper owns the tunnel: `pair up`, `pair check` and `pair down` run
+OpenTunnel on a profile of this repository's own, so a tunnel your human
+partner already runs is never touched, and the helper keeps the session's
+state itself (`pair status` prints it again, since shell variables do not survive
+between tool calls on most hosts). Keep the rest outside the repository in
+the helper's folder, `~/.ai-sdlc-pair/` (`$AI_SDLC_PAIR_HOME` when set;
+`pair home` prints it): the findings and a throwaway password. Start
+with `H=$(pair home)` in every command that writes there; below,
+`$H` means that folder.
 
 ## 1. Find how the app starts
 
@@ -59,45 +63,67 @@ Before starting it, read [references/stacks.md](references/stacks.md) for
 the stack: most dev servers refuse a Host header they do not know, and many
 apps need their public URL in their configuration.
 
-## 2. Open the tunnel first
+## 2. Start the app
 
-The app may need its public URL at start (absolute links, cookies, CSRF
-origins, OAuth redirects), so the tunnel comes first. The full recipe,
-including networks behind a TLS-inspecting proxy, is in
-[references/tunnel.md](references/tunnel.md). In short:
+1. Install dependencies if the checkout has none.
+2. `pair start [--port <port>] [--cwd <folder>] -- <command>`, with the
+   stack's host setting from stacks.md in front of the command
+   (`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.opentunnel.xyz npm run dev`)
+   and test data only. It starts the app in the background in its own
+   process group, logs to the helper's folder, and waits for the first
+   port that answers HTTP and was not listening before: the expected one,
+   one the log names (`Local: http://localhost:5174`), or any new
+   listener. It prints `target`, what the tunnel must point at
+   (`[::1]:<port>` for an app that listens on IPv6 only, as Vite often does
+   on macOS), and `busy` when the expected port belonged to another app.
+   When the expected port is already taken it starts nothing and says so:
+   start this one on a free port (the stack's port flag or `PORT`, with
+   `--port` to match) rather than stopping something that is not yours.
+3. If the app exits or never answers, it returns at once with the log's
+   last lines: fix the cause (a missing
+   `.env` copied from its example with test values, a database the compose
+   file brings, a migration), `pair stop`, and start again. Ask only when
+   the fix needs something only your human partner has.
 
-```bash
-npm install --silent --prefix ~/.ai-sdlc-pair/cli opentunnel
-OT="$HOME/.ai-sdlc-pair/cli/node_modules/.bin/opentunnel"
-$OT route add <port>          # add --ca-cert "$(node <skill>/scripts/pair.mjs ca | tr -d '"')" behind a proxy
-```
+`pair stop` ends exactly that app and its children. Never stop an app by
+name (`pkill`, `killall`): another one of your human partner's may match.
+For Docker Compose, start with `docker compose up -d --build` the same
+way, and run `docker compose down` yourself in step 8. An app that is
+already running (`/ai-sdlc-pair 3000`) is not started or stopped: `pair
+wait --port 3000` gives its target.
 
-Without `--name` the route gets a random 16-character name, so its URL
-cannot be guessed; keep it that way. It prints
-`https://<route>.<tunnel>.opentunnel.xyz`. Save it to the session file.
+## 3. Open the link
 
-## 3. Start the app
+`pair up <target>`, with the `target` that `pair start` printed, puts the
+app on a random route of this repository's own tunnel and prints the URL; the first run installs the OpenTunnel CLI
+into `~/.ai-sdlc-pair/cli` and waits for the tunnel's certificate (under a
+minute). Run it again with the new target whenever the app moves to
+another port: the old route is removed and a new URL printed. It refuses a
+target that is not where `pair start` found the app, so the link never
+points at another app. Run helper commands one at a time, in the
+foreground: each waits for the one before it. If it fails,
+its `why` says what to tell your human partner (an outbound allowlist, a
+TLS-inspecting proxy); see [references/tunnel.md](references/tunnel.md),
+and never work round a blocked network.
 
-1. `pair ports > ~/.ai-sdlc-pair/<repo>.ports` (what already listens).
-2. Install dependencies if the checkout has none, then start the command in
-   the background with its output to a log file, with the stack's host and
-   public-URL settings from stacks.md and test data only.
-3. `pair wait --port <port> --log <log> --since ~/.ai-sdlc-pair/<repo>.ports`.
-   It returns the first port that answers HTTP: the expected one, one the
-   log names (`Local: http://localhost:5173`), or any port that started
-   listening since step 1. If it is not the port the route points at, run
-   `$OT route add <that port>` and use the URL it prints.
-4. If it times out, read the log, fix the cause (a missing `.env` copied
-   from its example with test values, a database the compose file brings,
-   a migration), and try again. Ask only when the fix needs something only
-   your human partner has.
+The link closes itself after four hours (`--ttl 2h`, `--ttl 0` for never),
+even if this session ends without step 8. Running `pair up` again restarts
+the clock.
+
+An app that needs its public URL at start (absolute links, cookies, CSRF
+origins, OAuth redirects): run `pair up <the port it will use>` first,
+then start it with the URL in its setting (stacks.md), since the route and
+URL stay the same for the same target. If `pair start` then finds it on
+another port, `pair up` that target and use the new URL.
 
 ## 4. Check the link from outside
 
-Before you hand it over, request the public URL, not localhost: from here
-the request goes out to the relay and back, so it is an outside check.
-`curl -sS -o /dev/null -w '%{http_code}' "$URL"` must be 2xx or 3xx; a 403
-or "Blocked request. This host is not allowed" is a host check (stacks.md).
+`pair check` requests the public URL, not localhost: the request goes out
+to the relay and back, so it is an outside check. It passes on 2xx or 3xx,
+and otherwise names the cause and the fix: a dev server's host check (by
+its own error text), an app the tunnel cannot reach, or an error the app
+answered with. Fix and check again until it passes.
+
 Then, with a browser tool if your host has one (or headless Playwright, see
 tunnel.md), at a phone size: the first page renders, no 4xx/5xx response or
 console error, and one main path works end to end (sign in with the test
@@ -107,8 +133,9 @@ account, if there is one). Fix what fails before handing over.
 
 One short message: the link, a test login if the app has sign-in (create
 one with a throwaway password if needed), that the data is test data and
-may be lost on restart, and what does not work here on purpose (a stubbed
-payment, mail that goes nowhere). Then wait.
+may be lost on restart, when the link closes by itself, and what does not
+work here on purpose (a stubbed payment, mail that goes nowhere). Then
+wait.
 
 ## 6. Each finding
 
@@ -128,15 +155,34 @@ payment, mail that goes nowhere). Then wait.
 4. **One recommendation**: the single change that makes it far better, not
    a list of patches.
 
-Keep a running list (finding, verdict, evidence, recommendation) in
-`~/.ai-sdlc-pair/<repo>-findings.md`, each entry written so it can be filed
-as an issue as it stands.
+Keep a running list in `$H/<repo>-findings.md`, one entry
+per finding, each written so it can be filed as an issue as it stands and
+picked up by a delivery loop without asking again:
+
+```markdown
+## <one-line title: what goes wrong, where>
+Verdict: bug | design critique | not reproduced
+Seen on: <device size, browser, signed in as the test user, …>
+Steps: <numbered, from the first page>
+Expected / actual: <one line each>
+Evidence: <screenshot path, response, log lines>
+Cause: <file:line, and what it goes against>
+Recommendation: <the one change>
+Check: <a command that fails today and passes once fixed, with its pass condition: `exit 0`, `output contains "…"`>
+```
+
+The check is what lets `/ai-sdlc-pocock` or `/ai-sdlc-superpowers` prove
+red before green: make it a test or a `curl` against localhost, never the
+public link, which is gone after the session. A design critique gets one
+only when the recommendation can be checked (a label present, a contrast
+ratio, a tap target size); otherwise say "Check: by eye".
 
 ## 7. Fixes
 
 Do not fix during the session unless your human partner asks. When they
 do, make the fix on a branch, restart the app on the same port (the route
-and URL stay), check the finding again on the link, and say so. At the end,
+and URL stay; `pair up` again if it moved), check the finding again on the
+link, and say so. At the end,
 offer to file the list as issues, one per finding, only on a yes; each one
 is ready for a delivery loop such as `/ai-sdlc-pocock` or
 `/ai-sdlc-superpowers`.
@@ -145,15 +191,17 @@ is ready for a delivery loop such as `/ai-sdlc-pocock` or
 
 When your human partner is done, or the session ends:
 
-1. Stop the app: its background task or process, `docker compose down` for
-   compose, and revert any temporary host or URL setting you added to a
-   tracked file (stacks.md says when one is needed; prefer flags and
-   environment variables, which need no revert).
-2. `$OT route remove <route>`, `$OT down` (stops the service and its start
-   at login on a laptop) and `$OT delete --yes` (drops the tunnel and its
-   hostname, so the URL is dead for good).
-3. Check: `$OT status` shows no service, and the URL no longer answers.
-   Say the link is closed.
+1. Revert any temporary host or URL setting you added to a tracked file
+   (stacks.md says when one is needed; prefer flags and environment
+   variables, which need no revert); `docker compose down` for compose.
+   `git status` shows nothing of yours.
+2. `pair down`. It stops the app `pair start` started, removes every route, stops the service (and its start
+   at login on a laptop), deletes the tunnel so its hostname is gone for
+   good, and requests the URL until it no longer answers. `"closed": true`
+   means all of that held; anything else, read `leftovers` and `note`, fix
+   it, and run it again.
+3. Say the link is closed, and offer the findings as issues (step 7).
 
-Never leave a tunnel running after the session: on a laptop `opentunnel up`
-starts at login until `down`.
+Never leave a link open after the session, and never run OpenTunnel's own
+`down` or `delete` yourself: without this repository's profile they act on
+your human partner's own tunnel.

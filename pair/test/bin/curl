@@ -1,0 +1,7 @@
+#!/bin/sh
+# A stand-in for curl: prints $FAKE_CURL_CODE (default 000, a dead link) and writes $FAKE_CURL_BODY as the body.
+out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out=$2; shift; done
+[ -n "$out" ] && printf '%s' "${FAKE_CURL_BODY:-}" > "$out"
+printf '%s' "${FAKE_CURL_CODE:-000}"
+[ "${FAKE_CURL_CODE:-000}" = 000 ] && exit 7
+exit 0
