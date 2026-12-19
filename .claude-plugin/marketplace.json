@@ -18,6 +18,12 @@
       "source": "./pocock",
       "description": "Issue to merge-ready PR on top of Matt Pocock's skills, with a guard that runs every check itself.",
       "license": "MIT"
+    },
+    {
+      "name": "ai-sdlc-preview",
+      "source": "./preview",
+      "description": "Your localhost on your phone in one command. Say what bugs you; every complaint comes back reproduced, traced to the line, and ready as an issue.",
+      "license": "MIT"
     }
   ]
 }
