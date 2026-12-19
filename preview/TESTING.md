@@ -4,7 +4,7 @@ On 19 Dec 2026, with OpenTunnel 0.7.0, on Node 26.
 
 ## Unit tests
 
-`node --test preview/test/*.test.mjs`: 28 tests, no network. Detection on
+`node --test preview/test/*.test.mjs`: 31 tests, no network. Detection on
 real project shapes (Vite with pnpm, a port in the script, PORT in `.env`,
 Angular, Compose in any indentation with short and long port syntax,
 Spring Boot with and without `server.port`, Django, Rails, a Procfile, a
@@ -24,7 +24,10 @@ the watchdog closes an expired session by itself; `start` finds the app's
 port from its log and returns the log's tail when it never answers, and
 `stop` and `down` end exactly that app while a look-alike keeps running;
 `start` refuses a port another app holds and returns at once when the app
-exits; `up` refuses a target other than the started app's; two `up`
+exits; `up` refuses a target other than the started app's; `start` keeps
+the path an app prints with its URL (Jekyll's `/blog/`), and `up` and
+`check` use it, a path given to `check` is kept, and a 404 at the root
+says how to check under a path; two `up`
 commands from two processes at once leave exactly one consistent link.
 Plus the CLI, the
 OpenCode plugin and the root entry.
@@ -32,11 +35,11 @@ OpenCode plugin and the root entry.
 ## Mutation check
 
 `python3 preview/test/mutate.py` breaks one promise of `preview.mjs` at a time
-(25: the busy port, IPv6, the profile, per-path session names, route
+(29: the busy port, IPv6, the profile, per-path session names, route
 moves, `--also`, each part of `down`, the dead-link proof, the watchdog,
 the host-block and network diagnoses, Compose parsing, `start`, `stop`,
-the wrong-target guard and the lock) and expects the
-unit tests to fail; all 24 that can run here are caught. The IPv6 mutant is only caught on a machine with IPv6
+the wrong-target guard, the lock and the base path) and expects the
+unit tests to fail; all that can run here are caught. The IPv6 mutant is only caught on a machine with IPv6
 loopback; elsewhere it is reported as skipped.
 
 ## Live, by hand
@@ -51,6 +54,13 @@ profile, made first, was still connected after the session's `down`; a
 session with `--ttl 20s` was closed by its watchdog (journal:
 `"why":"expired"`, `"closed":true`). OpenTunnel accepts `[::1]:<port>`
 targets; an IPv6-only app could not be run here (no IPv6 in the sandbox).
+
+Also from a cloud session: a Jekyll blog served under `/blog/` was put on a
+link and read from outside. `check` reported a 404 because it requested the
+root, though the site was fine; now it checks the path Jekyll printed. The
+cloud session's container restarts when it sits idle, and the app, the
+tunnel and the watchdog go with it: `preview start` and `up` again bring
+the same URL back.
 
 ## Live, with a model
 

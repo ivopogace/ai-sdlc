@@ -32,6 +32,10 @@ MUTANTS = [
     ("up points the link at a port the started app is not on", "if (app && !also && app.port !== wantPort)", "if (false)"),
     ("helper calls race", "  try {\n    return await fn()", "  fs.rmSync(lock, { recursive: true, force: true })\n  try {\n    return await fn()"),
     ("a failed start hides the log", 'return { ok: false, ...found, running: alive(child.pid), log, tail }', 'return { ok: false, ...found }'),
+    ("check ignores the path the app is served under", "verdict = judge(fetchOutside(link), s)", "verdict = judge(fetchOutside(url), s)"),
+    ("start forgets the path the app printed", "const at = pathInLog(read(log), found.port)", "const at = undefined"),
+    ("a path given to check is not kept", 'if (at) save(f, { ...s, path: at.startsWith("/") ? at : `/${at}` })', ";"),
+    ("a 404 at the root gives no hint about a base path", 'if (!verdict.ok && verdict.status === 404 && !at)', "if (false)"),
 ]
 def ipv6():
     try:

@@ -10,7 +10,8 @@
 //   preview.mjs stop                            stop exactly that app and its children
 //   preview.mjs up <port|host:port> [--ttl 4h] [--also]
 //                                            a public link on this session's own tunnel (--also: a second one, for an API)
-//   preview.mjs check                           the link from outside, with the cause when it fails
+//   preview.mjs check [/path]                   the link from outside, with the cause when it fails
+//                                            (at the path the app printed, or the one given: a site under /blog/)
 //   preview.mjs down                            stop the app, close the routes, the service and the tunnel; prove the link is dead
 //   preview.mjs status                          the open session, if any
 //   preview.mjs home                            the helper's folder, for the findings and notes
@@ -299,6 +300,15 @@ export function portsInLog(text) {
 }
 
 // The HTTP status a local port answers with, on IPv4 or IPv6 loopback.
+// The path the app printed with its local URL, when it is served under one:
+// "Server address: http://127.0.0.1:4000/blog/" (Jekyll), Vite's base, Angular's baseHref.
+export function pathInLog(text, port) {
+  for (const m of (text ?? "").matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d{2,5})(\/[^\s"'<>]*)?/g))
+    if ((!port || Number(m[1]) === port) && m[2] && m[2] !== "/") return m[2].replace(/[.,;)]+$/, "")
+  return undefined
+}
+export const withPath = (url, p) => (p ? url.replace(/\/+$/, "") + (p.startsWith("/") ? p : `/${p}`) : url)
+
 // A dev server that printed "localhost" may listen on ::1 only (Node on macOS).
 const LOOPBACK = ["127.0.0.1", "::1"]
 function answersOn(host, port, timeoutMs) {
@@ -454,7 +464,8 @@ async function upUnlocked({ dir = ".", to, ttl, also = false } = {}) {
   }
   save(s, data)
   journal("up", { session: s.name, url, target: want, expires: data.expires })
-  return { ok: true, url, route, target: want, profile: s.profile, expires: data.expires, file: s.file }
+  const at = data.path ?? data.app?.path
+  return { ok: true, url, ...(at && { open: withPath(url, at) }), route, target: want, profile: s.profile, expires: data.expires, file: s.file }
 }
 
 // Status and the start of the body the public URL answers with, from outside (through the proxy, if there is one).
@@ -486,18 +497,25 @@ export function judge({ status, body }, s) {
 }
 
 // The outside check: the public URL, not localhost. A new tunnel's certificate and route can take a little while, so a dead link is retried.
-export async function check({ dir = ".", url, tries = 4 } = {}) {
-  const s = load(session(dir))
+// The path is the one given (and kept for the next check), else the one the app printed at start.
+export async function check({ dir = ".", url, path: at, tries = 4 } = {}) {
+  const f = session(dir)
+  const s = load(f)
   url ??= s?.url
   if (!url) return { ok: false, error: "no session: run preview up first" }
+  if (at) save(f, { ...s, path: at.startsWith("/") ? at : `/${at}` })
+  at = at ?? s?.path ?? s?.app?.path
+  const link = withPath(url, at)
   let verdict
   for (let i = 0; i < tries; i++) {
-    verdict = judge(fetchOutside(url), s)
+    verdict = judge(fetchOutside(link), s)
     if (verdict.ok || verdict.cause !== "the tunnel cannot reach the app" || i === tries - 1) break
     await new Promise((r) => setTimeout(r, 5000))
   }
-  journal("check", { session: s?.name, url, ...verdict })
-  return { url, ...verdict }
+  if (!verdict.ok && verdict.status === 404 && !at)
+    verdict.fix = "if the app is served under a path (a base URL such as /blog/), check it there: preview check /blog/; otherwise read the app's log"
+  journal("check", { session: s?.name, url: link, ...verdict })
+  return { url: link, ...verdict }
 }
 
 // Close everything this session opened: every route, the service and its start at login, and the tunnel itself; then prove the URL is dead.
@@ -554,8 +572,9 @@ async function startUnlocked({ dir = ".", command, port, cwd, timeout = 300 } = 
     const tail = (read(log) ?? "").trim().split("\n").slice(-15).join("\n")
     return { ok: false, ...found, running: alive(child.pid), log, tail }
   }
-  save(s, { ...(load(s) ?? {}), app: { pid: child.pid, command, cwd: cwd ?? ".", log, port: found.port, target: found.target } })
-  return { ok: true, ...found, pid: child.pid, log }
+  const at = pathInLog(read(log), found.port)
+  save(s, { ...(load(s) ?? {}), app: { pid: child.pid, command, cwd: cwd ?? ".", log, port: found.port, target: found.target, ...(at && { path: at }) } })
+  return { ok: true, ...found, ...(at && { path: at }), pid: child.pid, log }
 }
 
 function killGroup(pid, signal) {
@@ -666,7 +685,7 @@ async function main(argv) {
     return done(result, result.ok)
   }
   if (cmd === "check") {
-    const result = await check({ dir })
+    const result = await check({ dir, path: args[0] && !args[0].startsWith("--") ? args[0] : undefined })
     return done(result, result.ok)
   }
   if (cmd === "down") {
@@ -685,7 +704,7 @@ async function main(argv) {
     return done(result, result.stopped)
   }
   if (cmd === "reap") return reap(args[0] ?? ".")
-  console.error("usage: preview.mjs detect [dir] | ports | wait [--port N] [--log FILE] [--since FILE|JSON] [--timeout S] | start [--port N] [--cwd D] -- <command> | stop | up <port|host:port> [--ttl 4h] [--also] | check | down | status | home | ca")
+  console.error("usage: preview.mjs detect [dir] | ports | wait [--port N] [--log FILE] [--since FILE|JSON] [--timeout S] | start [--port N] [--cwd D] -- <command> | stop | up <port|host:port> [--ttl 4h] [--also] | check [/path] | down | status | home | ca")
   process.exitCode = 2
 }
 

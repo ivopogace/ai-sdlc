@@ -1,6 +1,7 @@
 #!/bin/sh
-# A stand-in for curl: prints $FAKE_CURL_CODE (default 000, a dead link) and writes $FAKE_CURL_BODY as the body.
-out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out=$2; shift; done
+# A stand-in for curl: logs the URL to $FAKE_CURL_URLS when set, prints $FAKE_CURL_CODE (default 000, a dead link) and writes $FAKE_CURL_BODY as the body.
+out=""; url=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out=$2; url=$1; shift; done
+[ -n "${FAKE_CURL_URLS:-}" ] && printf '%s\n' "$url" >> "$FAKE_CURL_URLS"
 [ -n "$out" ] && printf '%s' "${FAKE_CURL_BODY:-}" > "$out"
 printf '%s' "${FAKE_CURL_CODE:-000}"
 [ "${FAKE_CURL_CODE:-000}" = 000 ] && exit 7

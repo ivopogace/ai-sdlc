@@ -460,3 +460,47 @@ test("a self-hosted relay (OPENTUNNEL_API) works: the URL on its own domain is u
     box.restore()
   }
 })
+
+test("a site under a path: start keeps the path the app printed, up and check use it, and check takes one", async () => {
+  assert.equal(td.pathInLog("    Server address: http://127.0.0.1:4000/blog/\n", 4000), "/blog/")
+  assert.equal(td.pathInLog("  ➜  Local:   http://localhost:5173/app/", 5173), "/app/")
+  assert.equal(td.pathInLog("  Local: http://localhost:5173/", 5173), undefined)
+  assert.equal(td.pathInLog("http://localhost:3000/docs/ http://localhost:4000/", 4000), undefined, "another port's path is not this app's")
+  assert.equal(td.withPath("https://r.t.opentunnel.xyz/", "blog/"), "https://r.t.opentunnel.xyz/blog/")
+  const box = sandbox()
+  const urls = path.join(box.env.FAKE_OT_DIR, "urls.log")
+  process.env.FAKE_CURL_URLS = urls
+  try {
+    const cmd = `node -e "const s=require('http').createServer((q,r)=>r.end('x')).listen(0,'127.0.0.1',()=>console.log('    Server address: http://127.0.0.1:'+s.address().port+'/blog/'))"`
+    const started = await td.start({ dir: box.repo, command: cmd, timeout: 10 })
+    assert.equal(started.path, "/blog/", JSON.stringify(started))
+    const up = await td.up({ dir: box.repo, to: started.target, ttl: "0" })
+    assert.equal(up.open, `${up.url}/blog/`)
+    process.env.FAKE_CURL_CODE = "200"
+    const r = await td.check({ dir: box.repo, tries: 1 })
+    assert.equal(r.ok, true)
+    assert.equal(r.url, `${up.url}/blog/`)
+    assert.equal(fs.readFileSync(urls, "utf8").trim().split("\n").at(-1), `${up.url}/blog/`)
+    await td.check({ dir: box.repo, path: "/docs/", tries: 1 })
+    assert.equal((await td.check({ dir: box.repo, tries: 1 })).url, `${up.url}/docs/`, "a path given once is kept")
+    await td.down({ dir: box.repo, tries: 1 })
+  } finally {
+    delete process.env.FAKE_CURL_URLS
+    delete process.env.FAKE_CURL_CODE
+    box.restore()
+  }
+})
+
+test("a 404 at the root says how to check a site served under a path", async () => {
+  const box = sandbox()
+  try {
+    await td.up({ dir: box.repo, to: 5173, ttl: "0" })
+    process.env.FAKE_CURL_CODE = "404"
+    const r = await td.check({ dir: box.repo, tries: 1 })
+    assert.equal(r.ok, false)
+    assert.match(r.fix, /preview check \/blog\//)
+  } finally {
+    delete process.env.FAKE_CURL_CODE
+    box.restore()
+  }
+})
