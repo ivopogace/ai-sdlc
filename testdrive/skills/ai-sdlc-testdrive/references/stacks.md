@@ -1,6 +1,6 @@
 # Per stack: host checks, public URL, one origin
 
-Part of ai-sdlc-pair. Through the tunnel the app sees requests for
+Part of ai-sdlc-testdrive. Through the tunnel the app sees requests for
 `<route>.<tunnel>.opentunnel.xyz` over https. Three things commonly break.
 
 ## 1. The host check
@@ -8,8 +8,8 @@ Part of ai-sdlc-pair. Through the tunnel the app sees requests for
 Many dev servers refuse an unknown `Host` header ("Blocked request. This
 host is not allowed", "Invalid Host header", Django's DisallowedHost, Rails's
 "Blocked hosts"). Allow the tunnel's domain only, never every host: prefer a
-flag or an environment variable, which needs no revert. `pair detect` names
-the stack's check as `hostCheck`, and `pair check` recognises each one's
+flag or an environment variable, which needs no revert. `testdrive detect` names
+the stack's check as `hostCheck`, and `testdrive check` recognises each one's
 error text and prints its fix.
 
 | Stack | Allow the tunnel |
@@ -56,7 +56,7 @@ origin. In order of preference:
    Next rewrites), so `/api` goes through the frontend's port;
 2. the backend serving the built frontend;
 3. a compose gateway (nginx, Traefik) that already joins them;
-4. a second link for the API, `pair up <api port> --also`, and the
+4. a second link for the API, `testdrive up <api port> --also`, and the
    frontend's API URL set to the URL it prints, with CORS allowing the frontend's tunnel
    origin. Last resort: it changes more configuration.
 

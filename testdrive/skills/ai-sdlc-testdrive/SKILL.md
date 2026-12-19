@@ -1,9 +1,9 @@
 ---
-name: ai-sdlc-pair
-description: Use when your human partner runs /ai-sdlc-pair, or asks for a pair-testing or smoke-testing session on a public link. Starts their app however it starts (any stack, any port), puts it behind a public https OpenTunnel link, checks the link from outside, then judges each finding they report on it (bug, design critique, or not reproduced) with one recommendation, and stops the tunnel at the end.
+name: ai-sdlc-testdrive
+description: Use when your human partner runs /ai-sdlc-testdrive, or asks for a test drive, exploratory testing or smoke testing of their app on a public link. Starts their app however it starts (any stack, any port), puts it behind a public https OpenTunnel link, checks the link from outside, then judges each finding they report on it (bug, design critique, or not reproduced) with one recommendation, and stops the tunnel at the end.
 ---
 
-# Pair testing: your human partner tests, you judge
+# Test drive: your human partner drives the app, you judge what they find
 
 Your human partner opens the running app on their phone or laptop through a
 public https link and reports what they find. For each finding you
@@ -17,22 +17,22 @@ payment account or a real mailbox. If the project's local configuration
 reaches anything that is not on this machine, stop and ask before you
 start it.
 
-**Announce at start:** "I'm using ai-sdlc-pair to put <project> on a public
-link for a pair-testing session."
+**Announce at start:** "I'm using ai-sdlc-testdrive to put <project> on a public
+link for a test drive."
 
-The helper in this skill's `scripts/` is written `pair` below: run it as
-`node <this skill's directory>/scripts/pair.mjs …`. How your host runs a
+The helper in this skill's `scripts/` is written `testdrive` below: run it as
+`node <this skill's directory>/scripts/testdrive.mjs …`. How your host runs a
 command in the background, or loads a skill, is in
 [references/hosts.md](references/hosts.md).
 
-The helper owns the tunnel: `pair up`, `pair check` and `pair down` run
+The helper owns the tunnel: `testdrive up`, `testdrive check` and `testdrive down` run
 OpenTunnel on a profile of this repository's own, so a tunnel your human
 partner already runs is never touched, and the helper keeps the session's
-state itself (`pair status` prints it again, since shell variables do not survive
+state itself (`testdrive status` prints it again, since shell variables do not survive
 between tool calls on most hosts). Keep the rest outside the repository in
-the helper's folder, `~/.ai-sdlc-pair/` (`$AI_SDLC_PAIR_HOME` when set;
-`pair home` prints it): the findings and a throwaway password. Start
-with `H=$(pair home)` in every command that writes there; below,
+the helper's folder, `~/.ai-sdlc-testdrive/` (`$AI_SDLC_TESTDRIVE_HOME` when set;
+`testdrive home` prints it): the findings and a throwaway password. Start
+with `H=$(testdrive home)` in every command that writes there; below,
 `$H` means that folder.
 
 ## 1. Find how the app starts
@@ -44,7 +44,7 @@ In this order, and stop at the first that answers:
    the project keeps for running itself (`scripts/dev*`, `bin/dev`, a smoke
    or demo script). A project's own recipe beats any guess, above all one
    that seeds test data.
-2. **`pair detect`.** It reads package.json scripts and framework, Docker
+2. **`testdrive detect`.** It reads package.json scripts and framework, Docker
    Compose published ports, a Procfile, Gradle or Maven (Spring Boot,
    Quarkus, Micronaut, and `server.port`), Django, FastAPI, Flask, Rails,
    Laravel, Go, Rust, .NET launch settings, a Makefile or justfile target,
@@ -66,7 +66,7 @@ apps need their public URL in their configuration.
 ## 2. Start the app
 
 1. Install dependencies if the checkout has none.
-2. `pair start [--port <port>] [--cwd <folder>] -- <command>`, with the
+2. `testdrive start [--port <port>] [--cwd <folder>] -- <command>`, with the
    stack's host setting from stacks.md in front of the command
    (`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.opentunnel.xyz npm run dev`)
    and test data only. It starts the app in the background in its own
@@ -82,24 +82,24 @@ apps need their public URL in their configuration.
 3. If the app exits or never answers, it returns at once with the log's
    last lines: fix the cause (a missing
    `.env` copied from its example with test values, a database the compose
-   file brings, a migration), `pair stop`, and start again. Ask only when
+   file brings, a migration), `testdrive stop`, and start again. Ask only when
    the fix needs something only your human partner has.
 
-`pair stop` ends exactly that app and its children. Never stop an app by
+`testdrive stop` ends exactly that app and its children. Never stop an app by
 name (`pkill`, `killall`): another one of your human partner's may match.
 For Docker Compose, start with `docker compose up -d --build` the same
 way, and run `docker compose down` yourself in step 8. An app that is
-already running (`/ai-sdlc-pair 3000`) is not started or stopped: `pair
+already running (`/ai-sdlc-testdrive 3000`) is not started or stopped: `testdrive
 wait --port 3000` gives its target.
 
 ## 3. Open the link
 
-`pair up <target>`, with the `target` that `pair start` printed, puts the
+`testdrive up <target>`, with the `target` that `testdrive start` printed, puts the
 app on a random route of this repository's own tunnel and prints the URL; the first run installs the OpenTunnel CLI
-into `~/.ai-sdlc-pair/cli` and waits for the tunnel's certificate (under a
+into `~/.ai-sdlc-testdrive/cli` and waits for the tunnel's certificate (under a
 minute). Run it again with the new target whenever the app moves to
 another port: the old route is removed and a new URL printed. It refuses a
-target that is not where `pair start` found the app, so the link never
+target that is not where `testdrive start` found the app, so the link never
 points at another app. Run helper commands one at a time, in the
 foreground: each waits for the one before it. If it fails,
 its `why` says what to tell your human partner (an outbound allowlist, a
@@ -107,18 +107,18 @@ TLS-inspecting proxy); see [references/tunnel.md](references/tunnel.md),
 and never work round a blocked network.
 
 The link closes itself after four hours (`--ttl 2h`, `--ttl 0` for never),
-even if this session ends without step 8. Running `pair up` again restarts
+even if this session ends without step 8. Running `testdrive up` again restarts
 the clock.
 
 An app that needs its public URL at start (absolute links, cookies, CSRF
-origins, OAuth redirects): run `pair up <the port it will use>` first,
+origins, OAuth redirects): run `testdrive up <the port it will use>` first,
 then start it with the URL in its setting (stacks.md), since the route and
-URL stay the same for the same target. If `pair start` then finds it on
-another port, `pair up` that target and use the new URL.
+URL stay the same for the same target. If `testdrive start` then finds it on
+another port, `testdrive up` that target and use the new URL.
 
 ## 4. Check the link from outside
 
-`pair check` requests the public URL, not localhost: the request goes out
+`testdrive check` requests the public URL, not localhost: the request goes out
 to the relay and back, so it is an outside check. It passes on 2xx or 3xx,
 and otherwise names the cause and the fix: a dev server's host check (by
 its own error text), an app the tunnel cannot reach, or an error the app
@@ -181,7 +181,7 @@ ratio, a tap target size); otherwise say "Check: by eye".
 
 Do not fix during the session unless your human partner asks. When they
 do, make the fix on a branch, restart the app on the same port (the route
-and URL stay; `pair up` again if it moved), check the finding again on the
+and URL stay; `testdrive up` again if it moved), check the finding again on the
 link, and say so. At the end,
 offer to file the list as issues, one per finding, only on a yes; each one
 is ready for a delivery loop such as `/ai-sdlc-pocock` or
@@ -195,7 +195,7 @@ When your human partner is done, or the session ends:
    (stacks.md says when one is needed; prefer flags and environment
    variables, which need no revert); `docker compose down` for compose.
    `git status` shows nothing of yours.
-2. `pair down`. It stops the app `pair start` started, removes every route, stops the service (and its start
+2. `testdrive down`. It stops the app `testdrive start` started, removes every route, stops the service (and its start
    at login on a laptop), deletes the tunnel so its hostname is gone for
    good, and requests the URL until it no longer answers. `"closed": true`
    means all of that held; anything else, read `leftovers` and `note`, fix

@@ -1,25 +1,25 @@
 # The tunnel: OpenTunnel
 
-Part of ai-sdlc-pair. [OpenTunnel](https://github.com/anomalyco/opentunnel)
+Part of ai-sdlc-testdrive. [OpenTunnel](https://github.com/anomalyco/opentunnel)
 gives a local port a public `https://<route>.<tunnel>.opentunnel.xyz`
 address. The TLS ends on this machine, so the relay never sees the traffic
 in plain text, and websockets (hot reload) pass through.
 
 ## How the helper runs it
 
-`pair up`, `pair check`, `pair down` and `pair status` are the only way
+`testdrive up`, `testdrive check`, `testdrive down` and `testdrive status` are the only way
 this skill touches OpenTunnel. They:
 
-- install the CLI on first use into `~/.ai-sdlc-pair/cli`
-  (`npm install --prefix ~/.ai-sdlc-pair/cli opentunnel@0.7`), never into
+- install the CLI on first use into `~/.ai-sdlc-testdrive/cli`
+  (`npm install --prefix ~/.ai-sdlc-testdrive/cli opentunnel@0.7`), never into
   the project;
-- pass `--profile ai-sdlc-pair-<repo>-<hash>` on every call. One profile
+- pass `--profile ai-sdlc-testdrive-<repo>-<hash>` on every call. One profile
   owns one tunnel, so the person's own tunnel (the `default` profile) and
-  another repository's pair session are never touched, and `down` can
+  another repository's test drive are never touched, and `down` can
   delete this tunnel without asking;
 - pass `--ca-cert` when a TLS-inspecting proxy is set (below);
-- keep the session in `~/.ai-sdlc-pair/<repo>-<hash>.json` and every
-  `up`, `check` and `down` in `~/.ai-sdlc-pair/log.jsonl`;
+- keep the session in `~/.ai-sdlc-testdrive/<repo>-<hash>.json` and every
+  `up`, `check` and `down` in `~/.ai-sdlc-testdrive/log.jsonl`;
 - leave a small watchdog that runs `down` when the session expires (four
   hours by default), so a session that ended without step 8 still closes.
 
@@ -29,7 +29,7 @@ cannot be guessed; the helper never names one.
 ## Network: allowlist and proxies
 
 - A sandbox or cloud container with an outbound allowlist must allow
-  `opentunnel.xyz`, `api.opentunnel.xyz` and `*.opentunnel.xyz`. `pair up`
+  `opentunnel.xyz`, `api.opentunnel.xyz` and `*.opentunnel.xyz`. `testdrive up`
   says so in `why` when the proxy refuses. Stop there and tell your human
   partner which hosts to add, in which setting; do not look for a way
   round it.
@@ -37,15 +37,15 @@ cannot be guessed; the helper never names one.
   sandboxes), the CLI goes through `HTTPS_PROXY` by itself but must trust
   the proxy's CA. The helper passes `--ca-cert` with the bundle named by
   `OPENTUNNEL_CA_CERT`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`,
-  `REQUESTS_CA_BUNDLE` or `CURL_CA_BUNDLE` (`pair ca` prints which). Never
+  `REQUESTS_CA_BUNDLE` or `CURL_CA_BUNDLE` (`testdrive ca` prints which). Never
   turn TLS verification off and never unset the proxy.
 - On a plain laptop network neither applies.
 
 ## By hand, only to debug
 
 ```bash
-OT="$HOME/.ai-sdlc-pair/cli/node_modules/.bin/opentunnel"
-P=$(node <skill>/scripts/pair.mjs status | node -pe 'JSON.parse(require("fs").readFileSync(0)).profile')
+OT="$HOME/.ai-sdlc-testdrive/cli/node_modules/.bin/opentunnel"
+P=$(node <skill>/scripts/testdrive.mjs status | node -pe 'JSON.parse(require("fs").readFileSync(0)).profile')
 $OT status --profile "$P"       # routes, and "Service: connected"
 $OT route list --profile "$P"
 ```

@@ -20,9 +20,9 @@
       "license": "MIT"
     },
     {
-      "name": "ai-sdlc-pair",
-      "source": "./pair",
-      "description": "Pair testing on a public link: starts any app, exposes it with OpenTunnel, and judges each finding you report.",
+      "name": "ai-sdlc-testdrive",
+      "source": "./testdrive",
+      "description": "Test-drive any app on your phone through a public link; every finding comes back reproduced, explained and ready as an issue.",
       "license": "MIT"
     }
   ]

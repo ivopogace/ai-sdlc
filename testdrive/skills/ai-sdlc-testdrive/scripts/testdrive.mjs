@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// ai-sdlc-pair's helper: finds how a project starts and on which port, lists
+// ai-sdlc-testdrive's helper: finds how a project starts and on which port, lists
 // the ports listening on this machine, and waits for the app to answer.
-//   pair.mjs detect [dir]                    candidates, best first, as JSON
-//   pair.mjs ports                           listening TCP ports, as JSON
-//   pair.mjs wait [--port N] [--log FILE] [--since PORTS] [--timeout S]
+//   testdrive.mjs detect [dir]                    candidates, best first, as JSON
+//   testdrive.mjs ports                           listening TCP ports, as JSON
+//   testdrive.mjs wait [--port N] [--log FILE] [--since PORTS] [--timeout S]
 //                                            the first port that answers HTTP
-//   pair.mjs start [--port N] [--cwd D] -- <command>
+//   testdrive.mjs start [--port N] [--cwd D] -- <command>
 //                                            start the app in the background, log in the helper's folder, wait for it
-//   pair.mjs stop                            stop exactly that app and its children
-//   pair.mjs up <port|host:port> [--ttl 4h] [--also]
+//   testdrive.mjs stop                            stop exactly that app and its children
+//   testdrive.mjs up <port|host:port> [--ttl 4h] [--also]
 //                                            a public link on this session's own tunnel (--also: a second one, for an API)
-//   pair.mjs check                           the link from outside, with the cause when it fails
-//   pair.mjs down                            stop the app, close the routes, the service and the tunnel; prove the link is dead
-//   pair.mjs status                          the open session, if any
-//   pair.mjs home                            the helper's folder, for the findings and notes
-//   pair.mjs ca                              the CA bundle a TLS-inspecting proxy needs, if any
+//   testdrive.mjs check                           the link from outside, with the cause when it fails
+//   testdrive.mjs down                            stop the app, close the routes, the service and the tunnel; prove the link is dead
+//   testdrive.mjs status                          the open session, if any
+//   testdrive.mjs home                            the helper's folder, for the findings and notes
+//   testdrive.mjs ca                              the CA bundle a TLS-inspecting proxy needs, if any
 import fs from "node:fs"
 import path from "node:path"
 import http from "node:http"
@@ -303,7 +303,7 @@ export function portsInLog(text) {
 const LOOPBACK = ["127.0.0.1", "::1"]
 function answersOn(host, port, timeoutMs) {
   return new Promise((resolve) => {
-    const req = http.get({ host, port, path: "/", timeout: timeoutMs, headers: { "user-agent": "ai-sdlc-pair" } }, (res) => {
+    const req = http.get({ host, port, path: "/", timeout: timeoutMs, headers: { "user-agent": "ai-sdlc-testdrive" } }, (res) => {
       res.resume()
       resolve(res.statusCode)
     })
@@ -351,9 +351,9 @@ export function ca(env = process.env) {
 // ── The tunnel, owned by this session ──────────────────────────────────────
 // Every OpenTunnel call goes through here with the session's own profile, so a
 // tunnel the person already runs (the "default" profile) is never touched, and
-// two repositories in pair sessions at once never share or close each other's.
+// two repositories on test drives at once never share or close each other's.
 
-export const home = (env = process.env) => env.AI_SDLC_PAIR_HOME || path.join(os.homedir(), ".ai-sdlc-pair")
+export const home = (env = process.env) => env.AI_SDLC_TESTDRIVE_HOME || path.join(os.homedir(), ".ai-sdlc-testdrive")
 const OT_VERSION = "0.7"
 
 // The session's name: the repository's folder name plus a short hash of its path (two repos called "app" stay apart).
@@ -365,7 +365,7 @@ export function session(dir = ".") {
   const slug = path.basename(top).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "app"
   const hash = createHash("sha256").update(top).digest("hex").slice(0, 6)
   const name = `${slug}-${hash}`
-  return { name, profile: `ai-sdlc-pair-${name}`, dir: top, file: path.join(home(), `${name}.json`) }
+  return { name, profile: `ai-sdlc-testdrive-${name}`, dir: top, file: path.join(home(), `${name}.json`) }
 }
 const load = (s) => json(s.file)
 const save = (s, data) => {
@@ -377,9 +377,9 @@ function journal(event, data) {
   fs.appendFileSync(path.join(home(), "log.jsonl"), JSON.stringify({ at: new Date().toISOString(), event, ...data }) + "\n")
 }
 
-// The OpenTunnel CLI: AI_SDLC_PAIR_OT if set, else installed on first use into ~/.ai-sdlc-pair/cli, never the project.
+// The OpenTunnel CLI: AI_SDLC_TESTDRIVE_OT if set, else installed on first use into ~/.ai-sdlc-testdrive/cli, never the project.
 export function cli(env = process.env) {
-  if (env.AI_SDLC_PAIR_OT) return env.AI_SDLC_PAIR_OT
+  if (env.AI_SDLC_TESTDRIVE_OT) return env.AI_SDLC_TESTDRIVE_OT
   const bin = path.join(home(env), "cli", "node_modules", ".bin", process.platform === "win32" ? "opentunnel.cmd" : "opentunnel")
   if (!exists(bin)) execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["install", "--silent", "--no-audit", "--no-fund", "--prefix", path.join(home(env), "cli"), `opentunnel@${OT_VERSION}`], { stdio: ["ignore", "ignore", "inherit"] })
   return bin
@@ -398,7 +398,7 @@ export const routesIn = (text) => [...(text ?? "").matchAll(/^\s*([a-z0-9-]+)(?:
 // What went wrong when the tunnel would not come up, in words the person can act on.
 export function tunnelTrouble(out) {
   if (/403|CONNECT|tunnel.*refused|proxy/i.test(out) && !/certificate/i.test(out)) return "the network blocks OpenTunnel: allow opentunnel.xyz, api.opentunnel.xyz and *.opentunnel.xyz outbound (in a sandbox, its network setting); do not look for a way round it"
-  if (/certificate|UnknownIssuer|self[- ]signed|tls/i.test(out)) return "a TLS-inspecting proxy: set NODE_EXTRA_CA_CERTS or OPENTUNNEL_CA_CERT to its CA bundle (pair ca finds it when a proxy is set); never turn verification off"
+  if (/certificate|UnknownIssuer|self[- ]signed|tls/i.test(out)) return "a TLS-inspecting proxy: set NODE_EXTRA_CA_CERTS or OPENTUNNEL_CA_CERT to its CA bundle (testdrive ca finds it when a proxy is set); never turn verification off"
   return undefined
 }
 
@@ -421,13 +421,13 @@ const alive = (pid) => {
 
 // Put the app on a public link: a random route on this session's own tunnel. Run again when the app moved: the old route goes.
 async function upUnlocked({ dir = ".", to, ttl, also = false } = {}) {
-  if (!to) throw new Error("up needs the app's port or host:port (pair wait prints it as target)")
+  if (!to) throw new Error("up needs the app's port or host:port (testdrive wait prints it as target)")
   const s = session(dir)
   const want = /^\d+$/.test(String(to)) ? `127.0.0.1:${to}` : String(to)
   const app = load(s)?.app
   const wantPort = Number(want.split(":").pop())
   if (app && !also && app.port !== wantPort)
-    return { ok: false, error: app.port ? `pair start found the app on ${app.target}, not ${want}: use that target` : "pair start has not found the app answering yet: fix the start first (its log), then pair up the target it prints" }
+    return { ok: false, error: app.port ? `testdrive start found the app on ${app.target}, not ${want}: use that target` : "testdrive start has not found the app answering yet: fix the start first (its log), then testdrive up the target it prints" }
   const add = ot(s.profile, ["route", "add", want])
   const url = add.out.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.opentunnel\.xyz/)?.[0]
   if (!add.ok || !url) {
@@ -437,7 +437,7 @@ async function upUnlocked({ dir = ".", to, ttl, also = false } = {}) {
   const route = new URL(url).hostname.split(".")[0]
   const before = load(s) ?? {}
   if (also) {
-    if (!before.url) return { ok: false, error: "--also adds a second link to an open session: run pair up for the app first" }
+    if (!before.url) return { ok: false, error: "--also adds a second link to an open session: run testdrive up for the app first" }
     const extra = [...(before.extra ?? []).filter((e) => e.route !== route), { route, target: want, url }]
     save(s, { ...before, extra })
     journal("up", { session: s.name, url, target: want, also: true })
@@ -459,9 +459,9 @@ async function upUnlocked({ dir = ".", to, ttl, also = false } = {}) {
 
 // Status and the start of the body the public URL answers with, from outside (through the proxy, if there is one).
 function fetchOutside(url) {
-  const body = path.join(os.tmpdir(), `ai-sdlc-pair-${process.pid}-${Date.now()}.body`)
+  const body = path.join(os.tmpdir(), `ai-sdlc-testdrive-${process.pid}-${Date.now()}.body`)
   try {
-    const code = execFileSync(process.env.AI_SDLC_PAIR_CURL || "curl", ["-sS", "-m", "10", "-o", body, "-w", "%{http_code}", url], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+    const code = execFileSync(process.env.AI_SDLC_TESTDRIVE_CURL || "curl", ["-sS", "-m", "10", "-o", body, "-w", "%{http_code}", url], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
     return { status: Number(code), body: (read(body) ?? "").slice(0, 2000) }
   } catch (error) {
     return { status: Number(error.stdout) || 0, body: (read(body) ?? "").slice(0, 2000) }
@@ -481,7 +481,7 @@ export function judge({ status, body }, s) {
   if (status >= 200 && status < 400) return { ok: true, status }
   for (const [re, stack, fix] of HOST_BLOCKS) if (re.test(body)) return { ok: false, status, cause: "host check", stack, fix }
   if (!status || status === 502 || status === 503 || status === 504)
-    return { ok: false, status, cause: "the tunnel cannot reach the app", fix: `check the app answers on ${s?.target ?? "its port"} (pair wait prints the target to use, [::1]:<port> for an app that listens on IPv6 only), then run pair up with it` }
+    return { ok: false, status, cause: "the tunnel cannot reach the app", fix: `check the app answers on ${s?.target ?? "its port"} (testdrive wait prints the target to use, [::1]:<port> for an app that listens on IPv6 only), then run testdrive up with it` }
   return { ok: false, status, cause: "the app answered with an error", fix: "read the app's log" }
 }
 
@@ -489,7 +489,7 @@ export function judge({ status, body }, s) {
 export async function check({ dir = ".", url, tries = 4 } = {}) {
   const s = load(session(dir))
   url ??= s?.url
-  if (!url) return { ok: false, error: "no session: run pair up first" }
+  if (!url) return { ok: false, error: "no session: run testdrive up first" }
   let verdict
   for (let i = 0; i < tries; i++) {
     verdict = judge(fetchOutside(url), s)
@@ -537,7 +537,7 @@ async function startUnlocked({ dir = ".", command, port, cwd, timeout = 300 } = 
   if (!command) throw new Error("start needs the command after --")
   const s = session(dir)
   const data = load(s) ?? { name: s.name, profile: s.profile, dir: s.dir }
-  if (data.app && alive(data.app.pid)) return { ok: false, error: `the app is already running (pid ${data.app.pid}): pair stop first` }
+  if (data.app && alive(data.app.pid)) return { ok: false, error: `the app is already running (pid ${data.app.pid}): testdrive stop first` }
   fs.mkdirSync(home(), { recursive: true })
   const log = logOf(s)
   const before = ports()
@@ -571,7 +571,7 @@ async function stopUnlocked({ dir = "." } = {}) {
   const s = session(dir)
   const data = load(s)
   const pid = data?.app?.pid
-  if (!pid) return { stopped: true, note: "no app started by pair start" }
+  if (!pid) return { stopped: true, note: "no app started by testdrive start" }
   killGroup(pid, "SIGTERM")
   for (let i = 0; i < 20 && alive(pid); i++) await new Promise((r) => setTimeout(r, 250))
   if (alive(pid)) killGroup(pid, "SIGKILL")
@@ -595,7 +595,7 @@ async function locked(dir = ".", fn) {
       if (error.code !== "EEXIST") throw error
       const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now())
       if (age > 10 * 60_000) fs.rmSync(lock, { recursive: true, force: true }) // left by a killed call
-      else if (Date.now() > end) throw new Error(`another pair command for this repository is still running (${lock})`)
+      else if (Date.now() > end) throw new Error(`another testdrive command for this repository is still running (${lock})`)
       else await new Promise((r) => setTimeout(r, 200))
     }
   }
@@ -628,7 +628,7 @@ async function reap(dir) {
       await down({ dir, why: "expired" })
       return
     }
-    await new Promise((r) => setTimeout(r, Number(process.env.AI_SDLC_PAIR_REAP_POLL_MS) || 30_000))
+    await new Promise((r) => setTimeout(r, Number(process.env.AI_SDLC_TESTDRIVE_REAP_POLL_MS) || 30_000))
   }
 }
 
@@ -685,7 +685,7 @@ async function main(argv) {
     return done(result, result.stopped)
   }
   if (cmd === "reap") return reap(args[0] ?? ".")
-  console.error("usage: pair.mjs detect [dir] | ports | wait [--port N] [--log FILE] [--since FILE|JSON] [--timeout S] | start [--port N] [--cwd D] -- <command> | stop | up <port|host:port> [--ttl 4h] [--also] | check | down | status | home | ca")
+  console.error("usage: testdrive.mjs detect [dir] | ports | wait [--port N] [--log FILE] [--since FILE|JSON] [--timeout S] | start [--port N] [--cwd D] -- <command> | stop | up <port|host:port> [--ttl 4h] [--also] | check | down | status | home | ca")
   process.exitCode = 2
 }
 

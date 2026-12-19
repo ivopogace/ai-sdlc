@@ -1,11 +1,11 @@
-"""Breaks one promise of pair.mjs at a time and expects the unit tests to
+"""Breaks one promise of testdrive.mjs at a time and expects the unit tests to
 fail. A mutant that survives is a promise no test protects.
-  python3 pair/test/mutate.py"""
+  python3 testdrive/test/mutate.py"""
 import socket, subprocess, sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-src = here.parent / "skills/ai-sdlc-pair/scripts/pair.mjs"
+src = here.parent / "skills/ai-sdlc-testdrive/scripts/testdrive.mjs"
 MUTANTS = [
     ("an app already on the expected port is handed over", "filter((p) => p && !before.has(p))", "filter(Boolean)"),
     ("IPv6 loopback is never tried", 'const LOOPBACK = ["127.0.0.1", "::1"]', 'const LOOPBACK = ["127.0.0.1"]'),
@@ -53,7 +53,7 @@ try:
             survivors.append(name)
             continue
         src.write_text(original.replace(old, new))
-        r = subprocess.run(["node", "--test", str(here / "pair.test.mjs")], capture_output=True, text=True, timeout=300)
+        r = subprocess.run(["node", "--test", str(here / "testdrive.test.mjs")], capture_output=True, text=True, timeout=300)
         caught = r.returncode != 0
         print(f"{'caught' if caught else 'SURVIVED'}  {name}")
         if not caught:

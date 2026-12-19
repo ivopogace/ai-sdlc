@@ -1,6 +1,6 @@
-// Tests for ai-sdlc-pair's helper: detection on real project shapes, port
+// Tests for ai-sdlc-testdrive's helper: detection on real project shapes, port
 // discovery against real listening servers, and the OpenCode plugin.
-// node --test pair/test/*.test.mjs
+// node --test testdrive/test/*.test.mjs
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
@@ -9,21 +9,21 @@ import http from "node:http"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import * as pair from "../skills/ai-sdlc-pair/scripts/pair.mjs"
+import * as td from "../skills/ai-sdlc-testdrive/scripts/testdrive.mjs"
 import plugin from "../hosts/opencode/index.js"
 import rootPlugin, { loops } from "../../index.js"
 
 const here = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const cli = path.join(here, "skills/ai-sdlc-pair/scripts/pair.mjs")
+const cli = path.join(here, "skills/ai-sdlc-testdrive/scripts/testdrive.mjs")
 function project(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pair-"))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "td-"))
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
     fs.writeFileSync(path.join(dir, name), typeof text === "string" ? text : JSON.stringify(text))
   }
   return dir
 }
-const best = (dir) => pair.detect(dir).candidates[0]
+const best = (dir) => td.detect(dir).candidates[0]
 const listen = () =>
   new Promise((resolve) => {
     const server = http.createServer((_, res) => res.end("ok")).listen(0, "127.0.0.1", () => resolve(server))
@@ -35,7 +35,7 @@ test("Vite dev script: default port, the package manager from the lockfile, Vite
   assert.equal(c.command, "pnpm run dev")
   assert.equal(c.port, 5173)
   assert.equal(c.hostCheck, "vite")
-  assert.equal(pair.detect(dir).decided, true)
+  assert.equal(td.detect(dir).decided, true)
 })
 
 test("a port in the script beats the framework default, and PORT in .env beats it too", () => {
@@ -75,31 +75,31 @@ test("a frontend and a backend in two folders: nothing is decided, both are offe
     "frontend/package.json": { scripts: { start: "ng serve" }, dependencies: { "@angular/core": "22" } },
     "platform/build.gradle.kts": 'plugins { id("org.springframework.boot") }',
   })
-  const result = pair.detect(dir)
+  const result = td.detect(dir)
   assert.equal(result.decided, false)
   assert.deepEqual(result.candidates.map((c) => c.cwd).sort(), ["frontend", "platform"])
 })
 
 test("an empty folder or one without a port is never decided", () => {
-  assert.deepEqual(pair.detect(project({ "README.md": "hi" })), { decided: false, candidates: [] })
-  assert.equal(pair.detect(project({ "Cargo.toml": "" })).decided, false)
+  assert.deepEqual(td.detect(project({ "README.md": "hi" })), { decided: false, candidates: [] })
+  assert.equal(td.detect(project({ "Cargo.toml": "" })).decided, false)
 })
 
 test("ports in a command line and in a server log", () => {
-  assert.equal(pair.portIn("vite --port 3001"), 3001)
-  assert.equal(pair.portIn("serve -p 8000"), 8000)
-  assert.equal(pair.portIn("vite"), undefined)
-  assert.deepEqual(pair.portsInLog("  ➜  Local:   http://localhost:5174/\n  ➜  Network: use --host\n"), [5174])
-  assert.deepEqual(pair.portsInLog("Tomcat started on port 8085 (http)"), [8085])
+  assert.equal(td.portIn("vite --port 3001"), 3001)
+  assert.equal(td.portIn("serve -p 8000"), 8000)
+  assert.equal(td.portIn("vite"), undefined)
+  assert.deepEqual(td.portsInLog("  ➜  Local:   http://localhost:5174/\n  ➜  Network: use --host\n"), [5174])
+  assert.deepEqual(td.portsInLog("Tomcat started on port 8085 (http)"), [8085])
 })
 
 test("ports() sees a real listener, and wait finds it as a new one", async () => {
-  const before = pair.ports()
+  const before = td.ports()
   const server = await listen()
   const port = server.address().port
   try {
-    assert.ok(pair.ports().includes(port))
-    const found = await pair.wait({ since: before, timeout: 5 })
+    assert.ok(td.ports().includes(port))
+    const found = await td.wait({ since: before, timeout: 5 })
     assert.equal(found.port, port)
     assert.equal(found.from, "new listener")
   } finally {
@@ -113,19 +113,19 @@ test("wait finds the port a log names, and gives up with an error", async () => 
   const log = path.join(project({}), "server.log")
   fs.writeFileSync(log, `ready on http://localhost:${port}\n`)
   try {
-    assert.equal((await pair.wait({ log, timeout: 5 })).from, "log")
+    assert.equal((await td.wait({ log, timeout: 5 })).from, "log")
   } finally {
     server.close()
   }
-  const none = await pair.wait({ port: 1, timeout: 1 })
+  const none = await td.wait({ port: 1, timeout: 1 })
   assert.equal(none.port, undefined)
   assert.match(none.error, /nothing answered/)
 })
 
 test("ca(): the proxy's bundle only when a proxy is set", () => {
   const bundle = path.join(project({ "ca.pem": "x" }), "ca.pem")
-  assert.equal(pair.ca({ HTTPS_PROXY: "http://proxy:3128", NODE_EXTRA_CA_CERTS: bundle }), bundle)
-  assert.equal(pair.ca({ NODE_EXTRA_CA_CERTS: bundle }), undefined)
+  assert.equal(td.ca({ HTTPS_PROXY: "http://proxy:3128", NODE_EXTRA_CA_CERTS: bundle }), bundle)
+  assert.equal(td.ca({ NODE_EXTRA_CA_CERTS: bundle }), undefined)
 })
 
 test("the CLI prints JSON and fails on an unknown command", () => {
@@ -144,12 +144,12 @@ test("the OpenCode plugin registers the skill and the command, and the root entr
     command: { transform: async (fn) => fn({ add: (c) => added.commands.push(c) }) },
   }
   await plugin.setup(ctx)
-  assert.equal(added.skills[0].id, "ai-sdlc-pair")
+  assert.equal(added.skills[0].id, "ai-sdlc-testdrive")
   assert.match(added.skills[0].description, /public link/)
-  assert.equal(added.commands[0].name, "ai-sdlc-pair")
+  assert.equal(added.commands[0].name, "ai-sdlc-testdrive")
   await added.commands[0].execute({ sessionID: "s", prompt: { text: "3000" } })
-  assert.match(prompts[0].text, /ai-sdlc-pair[\s\S]*3000/)
-  assert.equal(loops.pair, plugin)
+  assert.match(prompts[0].text, /ai-sdlc-testdrive[\s\S]*3000/)
+  assert.equal(loops.testdrive, plugin)
   assert.equal(typeof rootPlugin.setup, "function")
 })
 
@@ -158,17 +158,17 @@ test("the OpenCode plugin registers the skill and the command, and the root entr
 test("wait never hands over an app that was already running on the expected port", async () => {
   const old = await listen()
   const busy = old.address().port
-  const before = pair.ports()
+  const before = td.ports()
   const fresh = await listen()
   const log = path.join(project({}), "server.log")
   fs.writeFileSync(log, `Port ${busy} is in use, trying another one...\n  ➜  Local:   http://localhost:${fresh.address().port}/\n`)
   try {
-    const found = await pair.wait({ port: busy, log, since: before, timeout: 5 })
+    const found = await td.wait({ port: busy, log, since: before, timeout: 5 })
     assert.equal(found.port, fresh.address().port)
     assert.equal(found.target, `127.0.0.1:${fresh.address().port}`)
     assert.match(found.busy, new RegExp(`${busy} was already in use`))
     fresh.close()
-    const none = await pair.wait({ port: busy, since: [...before, fresh.address()?.port].filter(Boolean), timeout: 1 })
+    const none = await td.wait({ port: busy, since: [...before, fresh.address()?.port].filter(Boolean), timeout: 1 })
     assert.equal(none.port, undefined)
     assert.match(none.busy, /already in use/)
   } finally {
@@ -183,7 +183,7 @@ test("an app that listens on IPv6 loopback only is found, with a [::1] target fo
   if (!ok) return t.skip("no IPv6 loopback on this machine")
   try {
     const port = server.address().port
-    const found = await pair.wait({ port, timeout: 5 })
+    const found = await td.wait({ port, timeout: 5 })
     assert.equal(found.host, "::1")
     assert.equal(found.target, `[::1]:${port}`)
   } finally {
@@ -193,17 +193,17 @@ test("an app that listens on IPv6 loopback only is found, with a [::1] target fo
 
 test("Compose: any indentation, long port syntax, a host address, comments", () => {
   const four = "services:\n    db:\n        image: postgres\n        ports:\n            - 5432:5432\n    web:  # the app\n        build: .\n        ports:\n            - target: 80\n              published: \"8088\"\nvolumes:\n    data:\n"
-  assert.deepEqual(pair.composeServices(four), [{ name: "db", ports: [5432] }, { name: "web", ports: [8088] }])
+  assert.deepEqual(td.composeServices(four), [{ name: "db", ports: [5432] }, { name: "web", ports: [8088] }])
   assert.equal(best(project({ "docker-compose.yml": four })).port, 8088)
-  assert.deepEqual(pair.composeServices("services:\n  ui:\n    ports:\n      - \"127.0.0.1:3005:3000\"\n      - \"9229\"\n")[0].ports, [3005])
+  assert.deepEqual(td.composeServices("services:\n  ui:\n    ports:\n      - \"127.0.0.1:3005:3000\"\n      - \"9229\"\n")[0].ports, [3005])
 })
 
 // ── the tunnel: one profile per repository, never the person's own ─────────
 
 const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), "bin")
 function sandbox() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pair-ot-"))
-  const env = { AI_SDLC_PAIR_HOME: path.join(root, "home"), AI_SDLC_PAIR_OT: path.join(bin, "opentunnel"), AI_SDLC_PAIR_CURL: path.join(bin, "curl"), FAKE_OT_DIR: path.join(root, "ot") }
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "td-ot-"))
+  const env = { AI_SDLC_TESTDRIVE_HOME: path.join(root, "home"), AI_SDLC_TESTDRIVE_OT: path.join(bin, "opentunnel"), AI_SDLC_TESTDRIVE_CURL: path.join(bin, "curl"), FAKE_OT_DIR: path.join(root, "ot") }
   fs.mkdirSync(env.FAKE_OT_DIR)
   const saved = {}
   for (const [k, v] of Object.entries(env)) (saved[k] = process.env[k]), (process.env[k] = v)
@@ -218,28 +218,28 @@ function sandbox() {
 }
 
 test("session names are valid OpenTunnel profiles, and two repos with one folder name stay apart", () => {
-  const a = pair.session(project({}))
-  const b = pair.session(path.join(project({}), "."))
+  const a = td.session(project({}))
+  const b = td.session(path.join(project({}), "."))
   assert.match(a.profile, /^[a-z0-9-]+$/)
   assert.notEqual(a.profile, "default")
   assert.notEqual(a.name, b.name)
-  assert.match(pair.session(path.join(project({ "My App_2/x": "" }), "My App_2")).name, /^my-app-2-[0-9a-f]{6}$/)
+  assert.match(td.session(path.join(project({ "My App_2/x": "" }), "My App_2")).name, /^my-app-2-[0-9a-f]{6}$/)
 })
 
 test("up, a move to another port, and down: every call on the session's profile, the person's own tunnel untouched", async () => {
   const box = sandbox()
   try {
-    execFileSync(box.env.AI_SDLC_PAIR_OT, ["route", "add", "9999"], { env: process.env }) // the person's own tunnel, default profile
-    const first = await pair.up({ dir: box.repo, to: 5173, ttl: "0" })
+    execFileSync(box.env.AI_SDLC_TESTDRIVE_OT, ["route", "add", "9999"], { env: process.env }) // the person's own tunnel, default profile
+    const first = await td.up({ dir: box.repo, to: 5173, ttl: "0" })
     assert.equal(first.ok, true)
     assert.match(first.url, /^https:\/\/[a-z0-9]{16}\.[a-z0-9]+\.opentunnel\.xyz$/)
     assert.equal(first.target, "127.0.0.1:5173")
-    const moved = await pair.up({ dir: box.repo, to: "[::1]:5174" })
+    const moved = await td.up({ dir: box.repo, to: "[::1]:5174" })
     assert.notEqual(moved.route, first.route)
     assert.deepEqual(box.profileState(moved.profile).routes, { [moved.route]: "[::1]:5174" }, "the old route is removed")
-    assert.equal(pair.status({ dir: box.repo }).url, moved.url)
+    assert.equal(td.status({ dir: box.repo }).url, moved.url)
 
-    const closed = await pair.down({ dir: box.repo })
+    const closed = await td.down({ dir: box.repo })
     assert.equal(closed.closed, true)
     assert.equal(closed.dead, true)
     assert.deepEqual(closed.removed, [moved.route])
@@ -249,8 +249,8 @@ test("up, a move to another port, and down: every call on the session's profile,
     assert.ok(box.calls().some((c) => c[0] === "down"))
     assert.deepEqual(Object.values(box.profileState("default").routes), ["9999"])
     assert.equal(box.profileState("default").service, "connected")
-    assert.equal(pair.status({ dir: box.repo }).open, false)
-    const log = fs.readFileSync(path.join(box.env.AI_SDLC_PAIR_HOME, "log.jsonl"), "utf8")
+    assert.equal(td.status({ dir: box.repo }).open, false)
+    const log = fs.readFileSync(path.join(box.env.AI_SDLC_TESTDRIVE_HOME, "log.jsonl"), "utf8")
     assert.match(log, /"event":"down".*"closed":true/)
   } finally {
     box.restore()
@@ -260,10 +260,10 @@ test("up, a move to another port, and down: every call on the session's profile,
 test("down is not closed while the link still answers", async () => {
   const box = sandbox()
   try {
-    await pair.up({ dir: box.repo, to: 3000, ttl: "0" })
+    await td.up({ dir: box.repo, to: 3000, ttl: "0" })
     process.env.FAKE_CURL_CODE = "200"
     const t0 = Date.now()
-    const result = await pair.down({ dir: box.repo, tries: 1 })
+    const result = await td.down({ dir: box.repo, tries: 1 })
     assert.equal(result.dead, false)
     assert.equal(result.closed, false)
     assert.ok(Date.now() - t0 < 10_000)
@@ -277,12 +277,12 @@ test("a tunnel that will not come up says why, in words the person can act on", 
   const box = sandbox()
   try {
     process.env.FAKE_OT_FAIL = "Error: proxy CONNECT to api.opentunnel.xyz:443 failed: 403 Forbidden"
-    const r = await pair.up({ dir: box.repo, to: 3000 })
+    const r = await td.up({ dir: box.repo, to: 3000 })
     assert.equal(r.ok, false)
     assert.match(r.why, /allow opentunnel\.xyz, api\.opentunnel\.xyz and \*\.opentunnel\.xyz/)
     process.env.FAKE_OT_FAIL = "Error: invalid peer certificate: UnknownIssuer"
-    assert.match((await pair.up({ dir: box.repo, to: 3000 })).why, /CA bundle/)
-    assert.equal(pair.status({ dir: box.repo }).open, false)
+    assert.match((await td.up({ dir: box.repo, to: 3000 })).why, /CA bundle/)
+    assert.equal(td.status({ dir: box.repo }).open, false)
   } finally {
     delete process.env.FAKE_OT_FAIL
     box.restore()
@@ -290,19 +290,19 @@ test("a tunnel that will not come up says why, in words the person can act on", 
 })
 
 test("the outside check names a dev server's host block, an unreachable app, and passes a 2xx", async () => {
-  assert.deepEqual(pair.judge({ status: 302, body: "" }), { ok: true, status: 302 })
-  const vite = pair.judge({ status: 403, body: 'Blocked request. This host ("x.y.opentunnel.xyz") is not allowed.' })
+  assert.deepEqual(td.judge({ status: 302, body: "" }), { ok: true, status: 302 })
+  const vite = td.judge({ status: 403, body: 'Blocked request. This host ("x.y.opentunnel.xyz") is not allowed.' })
   assert.equal(vite.cause, "host check")
   assert.match(vite.fix, /__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=\.opentunnel\.xyz/)
-  assert.equal(pair.judge({ status: 400, body: "Invalid Host header" }).stack, "webpack")
-  assert.equal(pair.judge({ status: 400, body: "DisallowedHost at /" }).stack, "django")
-  assert.match(pair.judge({ status: 502, body: "" }, { target: "127.0.0.1:5173" }).fix, /127\.0\.0\.1:5173[\s\S]*\[::1\]/)
+  assert.equal(td.judge({ status: 400, body: "Invalid Host header" }).stack, "webpack")
+  assert.equal(td.judge({ status: 400, body: "DisallowedHost at /" }).stack, "django")
+  assert.match(td.judge({ status: 502, body: "" }, { target: "127.0.0.1:5173" }).fix, /127\.0\.0\.1:5173[\s\S]*\[::1\]/)
   const box = sandbox()
   try {
-    await pair.up({ dir: box.repo, to: 5173, ttl: "0" })
+    await td.up({ dir: box.repo, to: 5173, ttl: "0" })
     process.env.FAKE_CURL_CODE = "403"
     process.env.FAKE_CURL_BODY = 'Blocked request. This host ("a.b.opentunnel.xyz") is not allowed.'
-    const r = await pair.check({ dir: box.repo, tries: 1 })
+    const r = await td.check({ dir: box.repo, tries: 1 })
     assert.equal(r.ok, false)
     assert.equal(r.stack, "vite")
   } finally {
@@ -313,22 +313,22 @@ test("the outside check names a dev server's host block, an unreachable app, and
 })
 
 test("durations, and the watchdog closes an expired session on its own", async () => {
-  assert.equal(pair.duration("90m"), 90 * 60_000)
-  assert.equal(pair.duration("2"), 2 * 3600_000)
-  assert.equal(pair.duration("0"), 0)
-  assert.throws(() => pair.duration("soon"))
+  assert.equal(td.duration("90m"), 90 * 60_000)
+  assert.equal(td.duration("2"), 2 * 3600_000)
+  assert.equal(td.duration("0"), 0)
+  assert.throws(() => td.duration("soon"))
   const box = sandbox()
-  process.env.AI_SDLC_PAIR_REAP_POLL_MS = "200"
+  process.env.AI_SDLC_TESTDRIVE_REAP_POLL_MS = "200"
   try {
-    const r = await pair.up({ dir: box.repo, to: 5173, ttl: "1s" })
-    assert.ok(pair.status({ dir: box.repo }).reaperAlive)
+    const r = await td.up({ dir: box.repo, to: 5173, ttl: "1s" })
+    assert.ok(td.status({ dir: box.repo }).reaperAlive)
     const end = Date.now() + 15_000
-    while (pair.status({ dir: box.repo }).open && Date.now() < end) await new Promise((res) => setTimeout(res, 200))
-    assert.equal(pair.status({ dir: box.repo }).open, false, "the watchdog closed it")
+    while (td.status({ dir: box.repo }).open && Date.now() < end) await new Promise((res) => setTimeout(res, 200))
+    assert.equal(td.status({ dir: box.repo }).open, false, "the watchdog closed it")
     assert.deepEqual(box.profileState(r.profile).routes, {})
-    assert.match(fs.readFileSync(path.join(box.env.AI_SDLC_PAIR_HOME, "log.jsonl"), "utf8"), /"why":"expired"/)
+    assert.match(fs.readFileSync(path.join(box.env.AI_SDLC_TESTDRIVE_HOME, "log.jsonl"), "utf8"), /"why":"expired"/)
   } finally {
-    delete process.env.AI_SDLC_PAIR_REAP_POLL_MS
+    delete process.env.AI_SDLC_TESTDRIVE_REAP_POLL_MS
     box.restore()
   }
 })
@@ -336,13 +336,13 @@ test("durations, and the watchdog closes an expired session on its own", async (
 test("--also adds a second link (an API) that survives the app's move, and down closes both", async () => {
   const box = sandbox()
   try {
-    assert.equal((await pair.up({ dir: box.repo, to: 8080, also: true })).ok, false, "needs the app's link first")
-    await pair.up({ dir: box.repo, to: 5173, ttl: "0" })
-    const api = await pair.up({ dir: box.repo, to: 8080, also: true })
-    const moved = await pair.up({ dir: box.repo, to: 5174 })
+    assert.equal((await td.up({ dir: box.repo, to: 8080, also: true })).ok, false, "needs the app's link first")
+    await td.up({ dir: box.repo, to: 5173, ttl: "0" })
+    const api = await td.up({ dir: box.repo, to: 8080, also: true })
+    const moved = await td.up({ dir: box.repo, to: 5174 })
     assert.deepEqual(Object.values(box.profileState(moved.profile).routes).sort(), ["127.0.0.1:5174", "127.0.0.1:8080"])
-    assert.equal(pair.status({ dir: box.repo }).extra[0].url, api.url)
-    const closed = await pair.down({ dir: box.repo })
+    assert.equal(td.status({ dir: box.repo }).extra[0].url, api.url)
+    const closed = await td.down({ dir: box.repo })
     assert.equal(closed.removed.length, 2)
     assert.equal(closed.closed, true)
   } finally {
@@ -358,17 +358,17 @@ test("start runs the app in its own group, finds its port from the log; stop end
   const box = sandbox()
   const twin = spawnTwin()
   try {
-    const started = await pair.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
+    const started = await td.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
     assert.equal(started.ok, true, JSON.stringify(started))
     assert.equal(started.from, "log")
-    assert.ok((await pair.answers(started.port))?.status)
+    assert.ok((await td.answers(started.port))?.status)
     assert.match(fs.readFileSync(started.log, "utf8"), /Local:/)
-    assert.ok(started.log.startsWith(box.env.AI_SDLC_PAIR_HOME))
-    assert.equal((await pair.start({ dir: box.repo, command: "true" })).ok, false, "one app per session")
-    const stopped = await pair.stop({ dir: box.repo })
+    assert.ok(started.log.startsWith(box.env.AI_SDLC_TESTDRIVE_HOME))
+    assert.equal((await td.start({ dir: box.repo, command: "true" })).ok, false, "one app per session")
+    const stopped = await td.stop({ dir: box.repo })
     assert.equal(stopped.stopped, true)
-    assert.equal(await pair.answers(started.port, 500), undefined)
-    assert.ok((await pair.answers(twin.port))?.status, "the look-alike still runs")
+    assert.equal(await td.answers(started.port, 500), undefined)
+    assert.ok((await td.answers(twin.port))?.status, "the look-alike still runs")
   } finally {
     twin.kill()
     box.restore()
@@ -378,16 +378,16 @@ test("start runs the app in its own group, finds its port from the log; stop end
 test("down stops the app too, and a start that never answers comes back with the log's tail", async () => {
   const box = sandbox()
   try {
-    const started = await pair.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
-    await pair.up({ dir: box.repo, to: started.target, ttl: "0" })
-    const closed = await pair.down({ dir: box.repo })
+    const started = await td.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
+    await td.up({ dir: box.repo, to: started.target, ttl: "0" })
+    const closed = await td.down({ dir: box.repo })
     assert.equal(closed.appStopped, true)
     assert.equal(closed.closed, true)
-    assert.equal(await pair.answers(started.port, 500), undefined)
-    const broken = await pair.start({ dir: box.repo, command: "echo 'Error: Cannot find module vite'; sleep 30", timeout: 2 })
+    assert.equal(await td.answers(started.port, 500), undefined)
+    const broken = await td.start({ dir: box.repo, command: "echo 'Error: Cannot find module vite'; sleep 30", timeout: 2 })
     assert.equal(broken.ok, false)
     assert.match(broken.tail, /Cannot find module vite/)
-    await pair.stop({ dir: box.repo })
+    await td.stop({ dir: box.repo })
   } finally {
     box.restore()
   }
@@ -405,12 +405,12 @@ test("start refuses a port another app holds, and gives up as soon as the app ex
   const box = sandbox()
   const other = await listen()
   try {
-    const busy = await pair.start({ dir: box.repo, port: other.address().port, command: serverCommand("mine") })
+    const busy = await td.start({ dir: box.repo, port: other.address().port, command: serverCommand("mine") })
     assert.equal(busy.ok, false)
     assert.match(busy.busy, /already in use by another app[\s\S]*never stop the other one/)
-    assert.equal(pair.status({ dir: box.repo }).app, undefined, "nothing was started")
+    assert.equal(td.status({ dir: box.repo }).app, undefined, "nothing was started")
     const t0 = Date.now()
-    const crashed = await pair.start({ dir: box.repo, command: "echo 'Error: listen EADDRINUSE'; exit 1", timeout: 60 })
+    const crashed = await td.start({ dir: box.repo, command: "echo 'Error: listen EADDRINUSE'; exit 1", timeout: 60 })
     assert.equal(crashed.ok, false)
     assert.match(crashed.error, /exited/)
     assert.match(crashed.tail, /EADDRINUSE/)
@@ -421,25 +421,25 @@ test("start refuses a port another app holds, and gives up as soon as the app ex
   }
 })
 
-test("up refuses a target that is not the app pair start found, and two ups at once leave one consistent link", async () => {
+test("up refuses a target that is not the app testdrive start found, and two ups at once leave one consistent link", async () => {
   const box = sandbox()
   try {
-    const started = await pair.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
-    const wrong = await pair.up({ dir: box.repo, to: 3000, ttl: "0" })
+    const started = await td.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })
+    const wrong = await td.up({ dir: box.repo, to: 3000, ttl: "0" })
     assert.equal(wrong.ok, false)
     assert.match(wrong.error, new RegExp(`found the app on ${started.target.replace(/[[\]]/g, "\\$&")}`))
-    const right = await pair.up({ dir: box.repo, to: started.target, ttl: "0" })
+    const right = await td.up({ dir: box.repo, to: started.target, ttl: "0" })
     assert.equal(right.ok, true)
-    assert.equal((await pair.down({ dir: box.repo })).closed, true)
+    assert.equal((await td.down({ dir: box.repo })).closed, true)
     // Two up commands at once, from two processes, for an app that was already running: the lock keeps them in turn.
     const env = { ...process.env, FAKE_OT_DELAY: "150" }
     const run = (port) => new Promise((resolve) => spawn("node", [cli, "up", String(port), "--ttl", "0", "--dir", box.repo], { env, stdio: ["ignore", "pipe", "ignore"] }).on("exit", resolve))
     await Promise.all([run(5173), run(5174)])
-    const open = pair.status({ dir: box.repo })
+    const open = td.status({ dir: box.repo })
     const routes = box.profileState(open.profile).routes
     assert.deepEqual(Object.keys(routes), [open.route], "exactly the session's route is live")
     assert.equal(routes[open.route], open.target)
-    assert.equal((await pair.down({ dir: box.repo })).closed, true)
+    assert.equal((await td.down({ dir: box.repo })).closed, true)
   } finally {
     box.restore()
   }

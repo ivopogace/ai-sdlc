@@ -1,9 +1,9 @@
-# Why ai-sdlc-pair is built this way
+# Why ai-sdlc-testdrive is built this way
 
 ## Where it sits
 
 The delivery loops (superpowers, pocock) start from an issue and treat it
-as a claim to check. pair is where those issues come from when a person
+as a claim to check. testdrive is where those issues come from when a person
 uses the app: it turns "this looks wrong on my phone" into a reproduced,
 explained, judged finding with a check that fails today, which a delivery
 loop can prove red before green and then green. It has no gates, because
@@ -20,7 +20,7 @@ clean up at the end. Three things went wrong in review, all from that:
   when 5173 is taken; the old app still answers on 5173).
 - **Cleanup could delete the person's own tunnel.** OpenTunnel's commands
   act on the `default` profile unless told otherwise, and the last step
-  ran `down` and `delete --yes`. Two repositories in pair sessions at once
+  ran `down` and `delete --yes`. Two repositories on test drives at once
   would also have shared and closed one tunnel.
 - **Cleanup depended on the agent remembering it.** A session that ended
   early (a crash, a closed laptop, a context limit) left a public link
@@ -30,21 +30,21 @@ So, as in the pocock loop where the guard runs every check itself, the
 helper does the parts that must not be left to a model's care, and judges
 them in code:
 
-- `pair up` runs every OpenTunnel call with a profile of this repository's
-  own (`ai-sdlc-pair-<folder>-<hash of its path>`), keeps one route per
+- `testdrive up` runs every OpenTunnel call with a profile of this repository's
+  own (`ai-sdlc-testdrive-<folder>-<hash of its path>`), keeps one route per
   link (the old one is removed when the app moves), installs the CLI
   outside the project, passes the proxy's CA, and explains a blocked
   network or an untrusted proxy in words the person can act on.
-- `pair wait` never returns a port that listened before the start, and
+- `testdrive wait` never returns a port that listened before the start, and
   says when the expected one was taken; it tries IPv4 and IPv6 loopback
   and prints the target the tunnel must use (`[::1]:<port>`).
-- `pair check` requests the public URL from outside and recognises each
+- `testdrive check` requests the public URL from outside and recognises each
   dev server's host block by its own error text, with the fix.
-- `pair down` is closed only when the routes are gone, the service is
+- `testdrive down` is closed only when the routes are gone, the service is
   stopped, the tunnel is deleted and the URL no longer answers; it says
   which of those failed otherwise.
-- `pair start` runs the app in its own process group with its log in the
-  helper's folder, and `pair stop` ends exactly that group. In the first
+- `testdrive start` runs the app in its own process group with its log in the
+  helper's folder, and `testdrive stop` ends exactly that group. In the first
   live eval the agent stopped the app with `pkill -f "node server.js"`,
   which would also have hit any other app of the person's with the same
   command; now `down` stops the app itself.
@@ -58,7 +58,7 @@ them in code:
 - A watchdog started by `up` runs `down` when the session expires (four
   hours by default), polling the wall clock so a laptop that slept still
   closes on time.
-- Every `up`, `check` and `down` goes to `~/.ai-sdlc-pair/log.jsonl`, which
+- Every `up`, `check` and `down` goes to `~/.ai-sdlc-testdrive/log.jsonl`, which
   is also what the evals grade.
 
 ## What stays with the agent
