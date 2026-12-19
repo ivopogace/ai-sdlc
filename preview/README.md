@@ -61,7 +61,8 @@ the agent does not have to get it right by hand:
 - **Checked from outside.** `check` requests the public URL and names the
   cause when it fails: a dev server's host check (Vite, webpack, Angular,
   Django, Rails, by their own error text) with the fix, an app the tunnel
-  cannot reach, or an app error.
+  cannot reach, or an app error. A site served under a path (`/blog/`,
+  a `base` or `baseHref`) is checked there, and handed over with it.
 - **Exactly your app.** `start` runs it in its own process group with its
   log outside the project; `stop` and `down` end exactly that group, never
   a process that matches by name.

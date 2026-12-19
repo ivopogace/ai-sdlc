@@ -124,6 +124,12 @@ and otherwise names the cause and the fix: a dev server's host check (by
 its own error text), an app the tunnel cannot reach, or an error the app
 answered with. Fix and check again until it passes.
 
+It checks the path the app printed with its local URL at start (Jekyll's
+`/blog/`, Vite's `base`, Angular's `baseHref`), and `up` prints that full
+link as `open`: hand that one over, not the bare URL. For an app served
+under a path it did not print, give it once: `preview check /docs/`; later
+checks keep it. A 404 at the root of an app with no path says so.
+
 Then, with a browser tool if your host has one (or headless Playwright, see
 tunnel.md), at a phone size: the first page renders, no 4xx/5xx response or
 console error, and one main path works end to end (sign in with the test

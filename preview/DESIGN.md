@@ -38,7 +38,8 @@ them in code:
 - `preview wait` never returns a port that listened before the start, and
   says when the expected one was taken; it tries IPv4 and IPv6 loopback
   and prints the target the tunnel must use (`[::1]:<port>`).
-- `preview check` requests the public URL from outside and recognises each
+- `preview check` requests the public URL from outside, at the path the app
+  is served under (from its start log, or given once), and recognises each
   dev server's host block by its own error text, with the fix.
 - `preview down` is closed only when the routes are gone, the service is
   stopped, the tunnel is deleted and the URL no longer answers; it says
