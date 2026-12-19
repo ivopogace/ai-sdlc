@@ -134,8 +134,11 @@ account, if there is one). Fix what fails before handing over.
 One short message: the link, a test login if the app has sign-in (create
 one with a throwaway password if needed), that the data is test data and
 may be lost on restart, when the link closes by itself, and what does not
-work here on purpose (a stubbed payment, mail that goes nowhere). Then
-wait.
+work here on purpose (a stubbed payment, mail that goes nowhere). Once per
+session, add one line: the link is for them alone, since anyone who opens
+it sends their IP address to the OpenTunnel relay, which publishes no
+privacy policy or DPA. Before they share it with colleagues or testers,
+point them to the README's privacy section. Then wait.
 
 ## 6. Each finding
 
