@@ -59,6 +59,13 @@ In this order, and stop at the first that answers:
    one port (a dev proxy, the backend serving the built frontend, a compose
    gateway); see [references/stacks.md](references/stacks.md).
 
+**An API alone has nothing to open on a phone.** When the only thing that
+starts is a backend (JSON answers, no pages), say so plainly before
+starting anything, and offer what can be tried instead: its frontend if
+the repository has one, or the API's own docs page (Swagger, ReDoc) when
+it serves one. Never hand over a link to a page that shows only JSON or a
+404 as if it were the app.
+
 Before starting it, read [references/stacks.md](references/stacks.md) for
 the stack: most dev servers refuse a Host header they do not know, and many
 apps need their public URL in their configuration.
@@ -119,16 +126,19 @@ another port, `preview up` that target and use the new URL.
 ## 4. Check the link from outside
 
 `preview check` requests the public URL, not localhost: the request goes out
-to the relay and back, so it is an outside check. It passes on 2xx or 3xx,
-and otherwise names the cause and the fix: a dev server's host check (by
-its own error text), an app the tunnel cannot reach, or an error the app
-answered with. Fix and check again until it passes.
+to the relay and back, so it is an outside check. `"ok": true` means the
+link reaches the app. When the app answered 401, 403 or 404 there (a page
+behind sign-in, an API's base path, a site under another path), it still
+passes, and its `note` says what the app answered and what to do. It fails
+on a dev server's host check (named by its own error text), an app the
+tunnel cannot reach, or a server error, each with the fix. Fix and check
+again until it passes.
 
 It checks the path the app printed with its local URL at start (Jekyll's
-`/blog/`, Vite's `base`, Angular's `baseHref`), and `up` prints that full
-link as `open`: hand that one over, not the bare URL. For an app served
-under a path it did not print, give it once: `preview check /docs/`; later
-checks keep it. A 404 at the root of an app with no path says so.
+`/blog/`, Vite's `base`, Angular's `baseHref`, Spring's context path; docs
+and health URLs are skipped), and `up` prints that full link as `open`:
+hand that one over, not the bare URL. For an app served under a path it
+did not print, give it once: `preview check /app/`; later checks keep it.
 
 Then, with a browser tool if your host has one (or headless Playwright, see
 tunnel.md), at a phone size: the first page renders, no 4xx/5xx response or
@@ -137,14 +147,24 @@ account, if there is one). Fix what fails before handing over.
 
 ## 5. Hand over
 
-One short message: the link, a test login if the app has sign-in (create
-one with a throwaway password if needed), that the data is test data and
-may be lost on restart, when the link closes by itself, and what does not
-work here on purpose (a stubbed payment, mail that goes nowhere). Once per
-session, add one line: the link is for them alone, since anyone who opens
-it sends their IP address to the OpenTunnel relay, which publishes no
-privacy policy or DPA. Before they share it with colleagues or testers,
-point them to the README's privacy section. Then wait.
+Keep it to this, filled in, with nothing the person has to decode (no
+ports, no JSON, no command names):
+
+```
+Your app is live: <the open link>
+Open it on your phone and use it like a stranger would. When something
+bugs you, just tell me in plain words ("the sign-up button does nothing").
+Say "done" when you're finished, and I'll close the link.
+
+Test login: <email> / <throwaway password>   (only if the app has sign-in)
+Not real here: <a stubbed payment, mail that goes nowhere>   (only if any)
+The data is test data. The link closes by itself at <local time>.
+This link is for you only: whoever opens it sends their IP address to
+the OpenTunnel relay. Read the privacy section in the README before
+sharing it.
+```
+
+Then wait.
 
 ## 6. Each finding
 

@@ -15,6 +15,13 @@ When you're done, the link dies for good, and every finding is waiting as
 a ready-to-file issue with a check that fails today. Hand it to
 `/ai-sdlc-pocock` or `/ai-sdlc-superpowers` and get a merge-ready fix back.
 
+That is the whole thing to learn:
+
+1. Type `/ai-sdlc-preview`.
+2. Open the link on your phone.
+3. Say what bugs you.
+4. Say "done".
+
 No deploy, no staging server, no config. It works for any stack on any
 port, and it never touches your project's dependencies.
 
@@ -50,6 +57,11 @@ with the options. After the start, `preview.mjs wait` finds the port that
 really answers and was not taken before (so another app on the same port
 is never handed over), on IPv4 or IPv6.
 
+A backend on its own (an API with JSON answers and no pages) has nothing
+to open on a phone: the agent says so and offers its frontend, or its docs
+page if it serves one. An app under a path (`/blog/`, `/api`, Spring's
+context path) is linked and checked there.
+
 ## The link, run by the helper
 
 `preview.mjs start`, `up`, `check` and `down` run the app and OpenTunnel so
@@ -61,8 +73,10 @@ the agent does not have to get it right by hand:
 - **Checked from outside.** `check` requests the public URL and names the
   cause when it fails: a dev server's host check (Vite, webpack, Angular,
   Django, Rails, by their own error text) with the fix, an app the tunnel
-  cannot reach, or an app error. A site served under a path (`/blog/`,
-  a `base` or `baseHref`) is checked there, and handed over with it.
+  cannot reach, or a server error. A login wall or an API's 404 still
+  counts as reached, with a note saying what the app answered. A site
+  served under a path (`/blog/`, a `base` or `baseHref`) is checked there,
+  and handed over with it.
 - **Exactly your app.** `start` runs it in its own process group with its
   log outside the project; `stop` and `down` end exactly that group, never
   a process that matches by name.

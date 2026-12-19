@@ -302,10 +302,17 @@ export function portsInLog(text) {
 // The HTTP status a local port answers with, on IPv4 or IPv6 loopback.
 // The path the app printed with its local URL, when it is served under one:
 // "Server address: http://127.0.0.1:4000/blog/" (Jekyll), Vite's base, Angular's baseHref.
+// A docs or health URL in the log ("Swagger: http://localhost:3000/api-docs")
+// is not where the app lives, and a context path may be logged without a URL
+// (Spring Boot: "Tomcat started on port 8080 (http) with context path '/api'").
+const NOT_THE_APP = /^\/(?:[^/]*[-_])?(?:docs?|swagger[^/]*|openapi[^/]*|redoc|api-docs|graphiql|playground|health[^/]*|metrics|actuator)(?:\/|$|[.?#])/i
 export function pathInLog(text, port) {
-  for (const m of (text ?? "").matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d{2,5})(\/[^\s"'<>]*)?/g))
-    if ((!port || Number(m[1]) === port) && m[2] && m[2] !== "/") return m[2].replace(/[.,;)]+$/, "")
-  return undefined
+  for (const m of (text ?? "").matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d{2,5})(\/[^\s"'<>]*)?/g)) {
+    const at = m[2]?.replace(/[.,;)]+$/, "")
+    if ((!port || Number(m[1]) === port) && at && at !== "/" && !NOT_THE_APP.test(at)) return at
+  }
+  const ctx = (text ?? "").match(/context[ -]path[^'"\n]*['"](\/[^'"\s]+)['"]/i)?.[1]
+  return ctx && ctx !== "/" ? ctx : undefined
 }
 export const withPath = (url, p) => (p ? url.replace(/\/+$/, "") + (p.startsWith("/") ? p : `/${p}`) : url)
 
@@ -488,11 +495,17 @@ const HOST_BLOCKS = [
   [/DisallowedHost|ALLOWED_HOSTS/, "django", "add .opentunnel.xyz to ALLOWED_HOSTS and https://*.opentunnel.xyz to CSRF_TRUSTED_ORIGINS"],
   [/Blocked hosts?:/i, "rails", 'add config.hosts << ".opentunnel.xyz" to config/environments/development.rb (temporary, reverted at the end)'],
 ]
+// ok means the link reaches the app. A 401, 403 or 404 from the app itself
+// (an API's base path, a page behind sign-in) still proves that, so it passes
+// with a note saying what the app answered; a dev server's host block, a 5xx
+// and an unreachable app do not.
 export function judge({ status, body }, s) {
   if (status >= 200 && status < 400) return { ok: true, status }
   for (const [re, stack, fix] of HOST_BLOCKS) if (re.test(body)) return { ok: false, status, cause: "host check", stack, fix }
   if (!status || status === 502 || status === 503 || status === 504)
     return { ok: false, status, cause: "the tunnel cannot reach the app", fix: `check the app answers on ${s?.target ?? "its port"} (preview wait prints the target to use, [::1]:<port> for an app that listens on IPv6 only), then run preview up with it` }
+  if (status === 401 || status === 403) return { ok: true, status, note: `the link reaches the app; it asks for a login here (${status}), so hand over a test login` }
+  if (status === 404) return { ok: true, status, note: "the link reaches the app; it has no page here (404). An API has none: open its frontend. A site served under a path: preview check /that-path/" }
   return { ok: false, status, cause: "the app answered with an error", fix: "read the app's log" }
 }
 
@@ -512,8 +525,6 @@ export async function check({ dir = ".", url, path: at, tries = 4 } = {}) {
     if (verdict.ok || verdict.cause !== "the tunnel cannot reach the app" || i === tries - 1) break
     await new Promise((r) => setTimeout(r, 5000))
   }
-  if (!verdict.ok && verdict.status === 404 && !at)
-    verdict.fix = "if the app is served under a path (a base URL such as /blog/), check it there: preview check /blog/; otherwise read the app's log"
   journal("check", { session: s?.name, url: link, ...verdict })
   return { url: link, ...verdict }
 }
