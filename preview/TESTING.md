@@ -4,7 +4,7 @@ On 19 Dec 2026, with OpenTunnel 0.7.0, on Node 26.
 
 ## Unit tests
 
-`node --test preview/test/*.test.mjs`: 31 tests, no network. Detection on
+`node --test preview/test/*.test.mjs`: 32 tests, no network. Detection on
 real project shapes (Vite with pnpm, a port in the script, PORT in `.env`,
 Angular, Compose in any indentation with short and long port syntax,
 Spring Boot with and without `server.port`, Django, Rails, a Procfile, a
@@ -27,7 +27,9 @@ port from its log and returns the log's tail when it never answers, and
 exits; `up` refuses a target other than the started app's; `start` keeps
 the path an app prints with its URL (Jekyll's `/blog/`), and `up` and
 `check` use it, a path given to `check` is kept, and a 404 at the root
-says how to check under a path; two `up`
+passes with a note, as does an app's own 401 or 403, while a host block
+and a server error fail; Spring's context path is read and docs or health
+URLs are skipped; two `up`
 commands from two processes at once leave exactly one consistent link.
 Plus the CLI, the
 OpenCode plugin and the root entry.
@@ -35,10 +37,10 @@ OpenCode plugin and the root entry.
 ## Mutation check
 
 `python3 preview/test/mutate.py` breaks one promise of `preview.mjs` at a time
-(29: the busy port, IPv6, the profile, per-path session names, route
+(32: the busy port, IPv6, the profile, per-path session names, route
 moves, `--also`, each part of `down`, the dead-link proof, the watchdog,
 the host-block and network diagnoses, Compose parsing, `start`, `stop`,
-the wrong-target guard, the lock and the base path) and expects the
+the wrong-target guard, the lock, the base path and the app's own 4xx) and expects the
 unit tests to fail; all that can run here are caught. The IPv6 mutant is only caught on a machine with IPv6
 loopback; elsewhere it is reported as skipped.
 
@@ -60,7 +62,10 @@ link and read from outside. `check` reported a 404 because it requested the
 root, though the site was fine; now it checks the path Jekyll printed. The
 cloud session's container restarts when it sits idle, and the app, the
 tunnel and the watchdog go with it: `preview start` and `up` again bring
-the same URL back.
+the same URL back. A JSON API that logs `http://localhost:3100/api` was
+linked at `/api`; its 404 there passed `check` with the note, and a route
+that does not exist on the same tunnel answered no HTTP at all (000), so
+the relay's own answer is never taken for the app's 404.
 
 ## Live, with a model
 

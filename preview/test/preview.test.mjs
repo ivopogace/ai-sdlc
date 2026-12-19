@@ -491,16 +491,35 @@ test("a site under a path: start keeps the path the app printed, up and check us
   }
 })
 
-test("a 404 at the root says how to check a site served under a path", async () => {
+test("an app's own 401, 403 or 404 means the link works, with a note; a server error does not", async () => {
+  const login = td.judge({ status: 401, body: '{"error":"unauthorized"}' })
+  assert.equal(login.ok, true)
+  assert.match(login.note, /login/)
+  assert.equal(td.judge({ status: 403, body: "Forbidden" }).ok, true)
+  const none = td.judge({ status: 404, body: '{"message":"Not Found"}' })
+  assert.equal(none.ok, true)
+  assert.match(none.note, /API[\s\S]*frontend[\s\S]*preview check \//)
+  assert.equal(td.judge({ status: 500, body: "" }).ok, false)
+  assert.equal(td.judge({ status: 403, body: 'Blocked request. This host ("a.b.opentunnel.xyz") is not allowed.' }).ok, false, "a host block is not the app's own 403")
   const box = sandbox()
   try {
     await td.up({ dir: box.repo, to: 5173, ttl: "0" })
     process.env.FAKE_CURL_CODE = "404"
     const r = await td.check({ dir: box.repo, tries: 1 })
-    assert.equal(r.ok, false)
-    assert.match(r.fix, /preview check \/blog\//)
+    assert.equal(r.ok, true)
+    assert.match(r.note, /404/)
   } finally {
     delete process.env.FAKE_CURL_CODE
     box.restore()
   }
+})
+
+test("the app's path from its log: an API's, Spring's context path; docs and health URLs are not the app", () => {
+  assert.equal(td.pathInLog("Listening on http://localhost:3000/api", 3000), "/api")
+  assert.equal(td.pathInLog("Tomcat started on port 8080 (http) with context path '/api'", 8080), "/api")
+  assert.equal(td.pathInLog("Tomcat started on port 8080 (http) with context path ''", 8080), undefined)
+  assert.equal(td.pathInLog("Swagger UI: http://localhost:3000/api-docs", 3000), undefined)
+  assert.equal(td.pathInLog("Docs: http://localhost:8000/docs\nApp: http://localhost:8000/app/", 8000), "/app/")
+  assert.equal(td.pathInLog("health on http://localhost:8000/healthz", 8000), undefined)
+  assert.equal(td.pathInLog("see http://localhost:8080/actuator/health", 8080), undefined)
 })

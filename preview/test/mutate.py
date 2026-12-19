@@ -35,7 +35,10 @@ MUTANTS = [
     ("check ignores the path the app is served under", "verdict = judge(fetchOutside(link), s)", "verdict = judge(fetchOutside(url), s)"),
     ("start forgets the path the app printed", "const at = pathInLog(read(log), found.port)", "const at = undefined"),
     ("a path given to check is not kept", 'if (at) save(f, { ...s, path: at.startsWith("/") ? at : `/${at}` })', ";"),
-    ("a 404 at the root gives no hint about a base path", 'if (!verdict.ok && verdict.status === 404 && !at)', "if (false)"),
+    ("an app's own 404 fails the check", 'if (status === 404) return { ok: true', 'if (false) return { ok: true'),
+    ("a login wall fails the check", 'if (status === 401 || status === 403) return', 'if (false) return'),
+    ("a docs URL is taken as the app's path", "&& !NOT_THE_APP.test(at)) return at", ") return at"),
+    ("Spring's context path is not read", "const ctx = (text ?? \"\").match(", "const ctx = \"\".match("),
 ]
 def ipv6():
     try:
