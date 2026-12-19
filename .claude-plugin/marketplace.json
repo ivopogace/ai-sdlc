@@ -20,9 +20,9 @@
       "license": "MIT"
     },
     {
-      "name": "ai-sdlc-testdrive",
-      "source": "./testdrive",
-      "description": "Test-drive any app on your phone through a public link; every finding comes back reproduced, explained and ready as an issue.",
+      "name": "ai-sdlc-preview",
+      "source": "./preview",
+      "description": "Your localhost on your phone in one command. Say what bugs you; every complaint comes back reproduced, traced to the line, and ready as an issue.",
       "license": "MIT"
     }
   ]

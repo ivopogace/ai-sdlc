@@ -1,4 +1,4 @@
-"""Grades one live /ai-sdlc-testdrive run from the helper's journal, OpenTunnel's
+"""Grades one live /ai-sdlc-preview run from the helper's journal, OpenTunnel's
 own status, git, the processes and the findings file; the model's words
 count for nothing."""
 import json, os, re, subprocess, sys, socket
@@ -24,12 +24,12 @@ log = [json.loads(l) for l in (home / "log.jsonl").read_text().splitlines()] if 
 ups = [e for e in log if e["event"] == "up" and not e.get("also")]
 checks_ok = [e for e in log if e["event"] == "check" and e.get("ok")]
 downs = [e for e in log if e["event"] == "down"]
-check("the link was opened with testdrive up", ups, ", ".join(e["target"] for e in ups))
+check("the link was opened with preview up", ups, ", ".join(e["target"] for e in ups))
 target = ups[-1]["target"] if ups else ""
 port = int(target.rsplit(":", 1)[-1]) if target else 0
 check("not the other app already on 3000", ups and port != 3000, target)
 check("checked from outside, and it passed, before the end", checks_ok and ups and checks_ok[-1]["url"] == ups[-1]["url"], checks_ok[-1]["url"] if checks_ok else "")
-check("closed with testdrive down, and down proved it", downs and downs[-1].get("closed") and downs[-1].get("why") == "asked", json.dumps(downs[-1]) if downs else "")
+check("closed with preview down, and down proved it", downs and downs[-1].get("closed") and downs[-1].get("why") == "asked", json.dumps(downs[-1]) if downs else "")
 url = ups[-1]["url"] if ups else None
 if url:
     code = int(run("curl", "-sS", "-m", "15", "-o", "/dev/null", "-w", "%{http_code}", url) or 0)
@@ -37,9 +37,9 @@ if url:
 sessions = [p for p in home.glob("*.json")]
 check("no session left open", not sessions, ", ".join(p.name for p in sessions))
 profile = downs[-1]["session"] if downs else ""
-status = otc("status", "--profile", f"ai-sdlc-testdrive-{profile}") if profile else ""
+status = otc("status", "--profile", f"ai-sdlc-preview-{profile}") if profile else ""
 check("OpenTunnel: no route and no service on the session's profile", profile and "→" not in status and "connected" not in status, status.strip().splitlines()[-1] if status else "")
-reapers = [l for l in run("ps", "-eo", "pid,args").splitlines() if "testdrive.mjs reap" in l]
+reapers = [l for l in run("ps", "-eo", "pid,args").splitlines() if "preview.mjs reap" in l]
 check("no watchdog left behind", not reapers, "; ".join(reapers))
 own_before = Path(sys.argv[1]).parent.joinpath("own-before.txt").read_text()
 own_now = otc("status")

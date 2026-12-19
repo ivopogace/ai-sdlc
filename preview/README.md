@@ -1,56 +1,63 @@
-# ai-sdlc-testdrive
+# ai-sdlc-preview
 
-**You drive. Your agent judges.** It starts your app, however it starts and
-on whatever port, puts it on a public https link, checks that link from
-outside, and hands it to you. You use the app on your phone or laptop the
-way a user would and say what feels wrong. For each finding the agent
-reproduces it on the same link, finds the cause in the code (`file:line`),
-calls it a **bug**, a **design critique** or **not reproduced**, and gives
-the one change that makes it much better. When you are done it stops the
-app, closes the link for good, and offers your findings as issues, each
-with a check that fails today, ready for `/ai-sdlc-pocock` or
-`/ai-sdlc-superpowers`.
+**Your localhost, on your phone, in one command.**
+
+Type `/ai-sdlc-preview`. Within a minute you have a link. Open it on your
+phone, on the couch, on the train, and use your app like a stranger would.
+Say what bugs you, in plain words ("the sign-up button does nothing").
+
+Your agent takes it from there. It reproduces what you saw on the same
+link, finds the line that causes it, and tells you straight: **bug**,
+**design critique**, or **couldn't reproduce, here's what I tried**. Then
+it gives you the one change that fixes it properly.
+
+When you're done, the link dies for good, and every finding is waiting as
+a ready-to-file issue with a check that fails today. Hand it to
+`/ai-sdlc-pocock` or `/ai-sdlc-superpowers` and get a merge-ready fix back.
+
+No deploy, no staging server, no config. It works for any stack on any
+port, and it never touches your project's dependencies.
 
 ```
-/ai-sdlc-testdrive                 find how this repository starts
-/ai-sdlc-testdrive frontend        start the app in that folder
-/ai-sdlc-testdrive 3000            it is already running on 3000
+/ai-sdlc-preview                 find how this repository starts
+/ai-sdlc-preview frontend        start the app in that folder
+/ai-sdlc-preview 3000            it is already running on 3000
 ```
 
-Needs nothing else: the [OpenTunnel](https://github.com/anomalyco/opentunnel)
-CLI is installed on first use, into `~/.ai-sdlc-testdrive/cli`, never into
-your project.
+The link runs on [OpenTunnel](https://github.com/anomalyco/opentunnel). Its CLI
+is installed on first use, into `~/.ai-sdlc-preview/cli`, never into your
+project.
 
 ## Where it fits
 
-The delivery loops start from an issue. The test drive is where good issues
-come from: real use on a real device, and every finding comes back
-reproduced, explained, judged and written so a loop can prove it red
-before green. After the loop merges the fix, drive again and see it on the
-device where you found it.
+The delivery loops turn an issue into a fix. The preview is where the
+issues come from, and they come from real use on a real device. Each one
+arrives reproduced, explained and judged, and written so a loop can prove
+it red before green. After the merge, preview again and watch the fix work
+on the phone where you found the problem.
 
 ## How it finds your app
 
 The project's own instructions first (README, CONTRIBUTING, CLAUDE.md or
-AGENTS.md, a run or demo script). Then `testdrive.mjs detect`, which reads
+AGENTS.md, a run or demo script). Then `preview.mjs detect`, which reads
 package.json scripts and frameworks (Next.js, Vite, Angular, SvelteKit,
 Nuxt, Astro, Remix, CRA, Vue CLI, Express, NestJS and more), Docker Compose
 published ports, a Procfile, Gradle and Maven (Spring Boot with its
 `server.port`, Quarkus, Micronaut), Django, FastAPI, Flask, Rails, Laravel,
 Go, Rust, .NET launch settings, a Makefile or justfile target and a static
 site, in monorepo folders too. When it is not sure, the agent asks you once
-with the options. After the start, `testdrive.mjs wait` finds the port that
+with the options. After the start, `preview.mjs wait` finds the port that
 really answers and was not taken before (so another app on the same port
 is never handed over), on IPv4 or IPv6.
 
 ## The link, run by the helper
 
-`testdrive.mjs start`, `up`, `check` and `down` run the app and OpenTunnel so
+`preview.mjs start`, `up`, `check` and `down` run the app and OpenTunnel so
 the agent does not have to get it right by hand:
 
 - **Its own tunnel.** Every call uses a profile of this repository's own,
   so a tunnel you already run is never touched, and two repositories can
-  be on test drives at once.
+  preview at once.
 - **Checked from outside.** `check` requests the public URL and names the
   cause when it fails: a dev server's host check (Vite, webpack, Angular,
   Django, Rails, by their own error text) with the fix, an app the tunnel
@@ -85,11 +92,11 @@ the CLI (`--ca-cert`); it never turns verification off.
 ## Install
 
 OpenCode V2: the repository entry loads it with the other loops (or alone:
-`"options": { "loops": ["testdrive"] }`). Claude Code:
-`/plugin install ai-sdlc-testdrive --marketplace ivopogace/ai-sdlc`.
+`"options": { "loops": ["preview"] }`). Claude Code:
+`/plugin install ai-sdlc-preview --marketplace ivopogace/ai-sdlc`.
 
 ## Test
 
-`node --test testdrive/test/*.test.mjs` (no network: a stand-in OpenTunnel and
+`node --test preview/test/*.test.mjs` (no network: a stand-in OpenTunnel and
 curl). Live runs with a model: [evals](evals/run.sh), see
 [TESTING.md](TESTING.md). Why it is built this way: [DESIGN.md](DESIGN.md).

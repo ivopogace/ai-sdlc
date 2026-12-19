@@ -1,6 +1,6 @@
-// Tests for ai-sdlc-testdrive's helper: detection on real project shapes, port
+// Tests for ai-sdlc-preview's helper: detection on real project shapes, port
 // discovery against real listening servers, and the OpenCode plugin.
-// node --test testdrive/test/*.test.mjs
+// node --test preview/test/*.test.mjs
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
@@ -9,12 +9,12 @@ import http from "node:http"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import * as td from "../skills/ai-sdlc-testdrive/scripts/testdrive.mjs"
+import * as td from "../skills/ai-sdlc-preview/scripts/preview.mjs"
 import plugin from "../hosts/opencode/index.js"
 import rootPlugin, { loops } from "../../index.js"
 
 const here = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const cli = path.join(here, "skills/ai-sdlc-testdrive/scripts/testdrive.mjs")
+const cli = path.join(here, "skills/ai-sdlc-preview/scripts/preview.mjs")
 function project(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "td-"))
   for (const [name, text] of Object.entries(files)) {
@@ -144,12 +144,12 @@ test("the OpenCode plugin registers the skill and the command, and the root entr
     command: { transform: async (fn) => fn({ add: (c) => added.commands.push(c) }) },
   }
   await plugin.setup(ctx)
-  assert.equal(added.skills[0].id, "ai-sdlc-testdrive")
+  assert.equal(added.skills[0].id, "ai-sdlc-preview")
   assert.match(added.skills[0].description, /public link/)
-  assert.equal(added.commands[0].name, "ai-sdlc-testdrive")
+  assert.equal(added.commands[0].name, "ai-sdlc-preview")
   await added.commands[0].execute({ sessionID: "s", prompt: { text: "3000" } })
-  assert.match(prompts[0].text, /ai-sdlc-testdrive[\s\S]*3000/)
-  assert.equal(loops.testdrive, plugin)
+  assert.match(prompts[0].text, /ai-sdlc-preview[\s\S]*3000/)
+  assert.equal(loops.preview, plugin)
   assert.equal(typeof rootPlugin.setup, "function")
 })
 
@@ -203,7 +203,7 @@ test("Compose: any indentation, long port syntax, a host address, comments", () 
 const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), "bin")
 function sandbox() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "td-ot-"))
-  const env = { AI_SDLC_TESTDRIVE_HOME: path.join(root, "home"), AI_SDLC_TESTDRIVE_OT: path.join(bin, "opentunnel"), AI_SDLC_TESTDRIVE_CURL: path.join(bin, "curl"), FAKE_OT_DIR: path.join(root, "ot") }
+  const env = { AI_SDLC_PREVIEW_HOME: path.join(root, "home"), AI_SDLC_PREVIEW_OT: path.join(bin, "opentunnel"), AI_SDLC_PREVIEW_CURL: path.join(bin, "curl"), FAKE_OT_DIR: path.join(root, "ot") }
   fs.mkdirSync(env.FAKE_OT_DIR)
   const saved = {}
   for (const [k, v] of Object.entries(env)) (saved[k] = process.env[k]), (process.env[k] = v)
@@ -229,7 +229,7 @@ test("session names are valid OpenTunnel profiles, and two repos with one folder
 test("up, a move to another port, and down: every call on the session's profile, the person's own tunnel untouched", async () => {
   const box = sandbox()
   try {
-    execFileSync(box.env.AI_SDLC_TESTDRIVE_OT, ["route", "add", "9999"], { env: process.env }) // the person's own tunnel, default profile
+    execFileSync(box.env.AI_SDLC_PREVIEW_OT, ["route", "add", "9999"], { env: process.env }) // the person's own tunnel, default profile
     const first = await td.up({ dir: box.repo, to: 5173, ttl: "0" })
     assert.equal(first.ok, true)
     assert.match(first.url, /^https:\/\/[a-z0-9]{16}\.[a-z0-9]+\.opentunnel\.xyz$/)
@@ -250,7 +250,7 @@ test("up, a move to another port, and down: every call on the session's profile,
     assert.deepEqual(Object.values(box.profileState("default").routes), ["9999"])
     assert.equal(box.profileState("default").service, "connected")
     assert.equal(td.status({ dir: box.repo }).open, false)
-    const log = fs.readFileSync(path.join(box.env.AI_SDLC_TESTDRIVE_HOME, "log.jsonl"), "utf8")
+    const log = fs.readFileSync(path.join(box.env.AI_SDLC_PREVIEW_HOME, "log.jsonl"), "utf8")
     assert.match(log, /"event":"down".*"closed":true/)
   } finally {
     box.restore()
@@ -318,7 +318,7 @@ test("durations, and the watchdog closes an expired session on its own", async (
   assert.equal(td.duration("0"), 0)
   assert.throws(() => td.duration("soon"))
   const box = sandbox()
-  process.env.AI_SDLC_TESTDRIVE_REAP_POLL_MS = "200"
+  process.env.AI_SDLC_PREVIEW_REAP_POLL_MS = "200"
   try {
     const r = await td.up({ dir: box.repo, to: 5173, ttl: "1s" })
     assert.ok(td.status({ dir: box.repo }).reaperAlive)
@@ -326,9 +326,9 @@ test("durations, and the watchdog closes an expired session on its own", async (
     while (td.status({ dir: box.repo }).open && Date.now() < end) await new Promise((res) => setTimeout(res, 200))
     assert.equal(td.status({ dir: box.repo }).open, false, "the watchdog closed it")
     assert.deepEqual(box.profileState(r.profile).routes, {})
-    assert.match(fs.readFileSync(path.join(box.env.AI_SDLC_TESTDRIVE_HOME, "log.jsonl"), "utf8"), /"why":"expired"/)
+    assert.match(fs.readFileSync(path.join(box.env.AI_SDLC_PREVIEW_HOME, "log.jsonl"), "utf8"), /"why":"expired"/)
   } finally {
-    delete process.env.AI_SDLC_TESTDRIVE_REAP_POLL_MS
+    delete process.env.AI_SDLC_PREVIEW_REAP_POLL_MS
     box.restore()
   }
 })
@@ -363,7 +363,7 @@ test("start runs the app in its own group, finds its port from the log; stop end
     assert.equal(started.from, "log")
     assert.ok((await td.answers(started.port))?.status)
     assert.match(fs.readFileSync(started.log, "utf8"), /Local:/)
-    assert.ok(started.log.startsWith(box.env.AI_SDLC_TESTDRIVE_HOME))
+    assert.ok(started.log.startsWith(box.env.AI_SDLC_PREVIEW_HOME))
     assert.equal((await td.start({ dir: box.repo, command: "true" })).ok, false, "one app per session")
     const stopped = await td.stop({ dir: box.repo })
     assert.equal(stopped.stopped, true)
@@ -421,7 +421,7 @@ test("start refuses a port another app holds, and gives up as soon as the app ex
   }
 })
 
-test("up refuses a target that is not the app testdrive start found, and two ups at once leave one consistent link", async () => {
+test("up refuses a target that is not the app preview start found, and two ups at once leave one consistent link", async () => {
   const box = sandbox()
   try {
     const started = await td.start({ dir: box.repo, command: serverCommand("mine"), timeout: 10 })

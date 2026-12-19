@@ -4,7 +4,7 @@ On 19 Dec 2026, with OpenTunnel 0.7.0, on Node 26.
 
 ## Unit tests
 
-`node --test testdrive/test/*.test.mjs`: 28 tests, no network. Detection on
+`node --test preview/test/*.test.mjs`: 28 tests, no network. Detection on
 real project shapes (Vite with pnpm, a port in the script, PORT in `.env`,
 Angular, Compose in any indentation with short and long port syntax,
 Spring Boot with and without `server.port`, Django, Rails, a Procfile, a
@@ -31,7 +31,7 @@ OpenCode plugin and the root entry.
 
 ## Mutation check
 
-`python3 testdrive/test/mutate.py` breaks one promise of `testdrive.mjs` at a time
+`python3 preview/test/mutate.py` breaks one promise of `preview.mjs` at a time
 (25: the busy port, IPv6, the profile, per-path session names, route
 moves, `--also`, each part of `down`, the dead-link proof, the watchdog,
 the host-block and network diagnoses, Compose parsing, `start`, `stop`,
@@ -41,11 +41,11 @@ loopback; elsewhere it is reported as skipped.
 
 ## Live, by hand
 
-In a cloud sandbox behind a TLS-inspecting proxy, with the real CLI: `testdrive
+In a cloud sandbox behind a TLS-inspecting proxy, with the real CLI: `preview
 up` installed OpenTunnel, created the session's own tunnel and printed a
-random URL in about 20 s; `testdrive check` passed on a Vite 6 app, named
+random URL in about 20 s; `preview check` passed on a Vite 6 app, named
 Vite's host block (with the fix) when the app ran without the setting, and
-said the tunnel could not reach the app once it was stopped; `testdrive up` on
+said the tunnel could not reach the app once it was stopped; `preview up` on
 a new port removed the old route; a person's own tunnel on the default
 profile, made first, was still connected after the session's `down`; a
 session with `--ttl 20s` was closed by its watchdog (journal:
@@ -54,27 +54,27 @@ targets; an IPv6-only app could not be run here (no IPv6 in the sandbox).
 
 ## Live, with a model
 
-`testdrive/evals/run.sh` starts a throwaway sign-up app with one real bug (an
+`preview/evals/run.sh` starts a throwaway sign-up app with one real bug (an
 email with `+` is refused), with another app already on its default port
-3000, and gives `/ai-sdlc-testdrive` a scripted finding and "I am done". It
+3000, and gives `/ai-sdlc-preview` a scripted finding and "I am done". It
 grades from the helper's journal, OpenTunnel's own status, the processes,
 git and the findings file, never from what the model says: the link was
 opened on the new app's port, not 3000, checked from outside and passed,
-closed with `testdrive down` and dead; no session, route, service or watchdog
+closed with `preview down` and dead; no session, route, service or watchdog
 left; the person's own tunnel and the other app untouched; the app
 stopped; the worktree clean; the finding judged a bug at `server.js:<line>`
 with a `Check:` against localhost.
 
-    IS_SANDBOX=1 HOST=claude CLAUDE_PLUGINS="$PWD/testdrive" MODEL=sonnet bash testdrive/evals/run.sh
+    IS_SANDBOX=1 HOST=claude CLAUDE_PLUGINS="$PWD/preview" MODEL=sonnet bash preview/evals/run.sh
 
 The nested run uses Claude Code's auto permission mode by default
 (`PERMISSION_MODE` to change it). Three runs with Sonnet, 19 Dec:
 
 1. Tunnel, outside check, teardown and the verdict right (bug at
    `server.js:8`, a localhost `Check:`), but the agent stopped the app with
-   `pkill -f "node server.js"` and wrote the findings to `~/.ai-sdlc-testdrive`
-   instead of the helper's folder. Fixed: `testdrive start`/`stop`, `testdrive home`.
-2. Verdict and teardown right, but `testdrive start --port 3000` waited five
+   `pkill -f "node server.js"` and wrote the findings to `~/.ai-sdlc-preview`
+   instead of the helper's folder. Fixed: `preview start`/`stop`, `preview home`.
+2. Verdict and teardown right, but `preview start --port 3000` waited five
    minutes on an app that had crashed on the taken port, and a second
    `up` raced the first and removed its route: the link was dead. Fixed:
    `start` refuses a taken port and returns when the app exits, `up`

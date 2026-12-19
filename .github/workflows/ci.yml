@@ -21,4 +21,4 @@ jobs:
       - name: Plugin manifests
         run: node .github/check-plugins.mjs
       - name: Unit tests
-        run: node --test superpowers/test/*.test.mjs pocock/test/*.test.mjs testdrive/test/*.test.mjs
+        run: node --test superpowers/test/*.test.mjs pocock/test/*.test.mjs preview/test/*.test.mjs

@@ -1,14 +1,14 @@
 {
   "name": "ai-sdlc",
   "version": "0.6.0",
-  "description": "AI software-delivery loops that take issues to merge-ready pull requests, and a test-drive stage that puts any app on a public link. OpenCode plugin entry.",
+  "description": "AI software-delivery loops that take issues to merge-ready pull requests, and a preview stage that puts any local app on a public link. OpenCode plugin entry.",
   "type": "module",
   "main": "index.js",
   "files": [
     "index.js",
     "superpowers/",
     "pocock/",
-    "testdrive/"
+    "preview/"
   ],
   "license": "MIT",
   "repository": "github:ivopogace/ai-sdlc"

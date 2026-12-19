@@ -1,12 +1,12 @@
-// The OpenCode V2 plugin for ai-sdlc-testdrive. The repository's entry
+// The OpenCode V2 plugin for ai-sdlc-preview. The repository's entry
 // ("ai-sdlc@git+https://github.com/ivopogace/ai-sdlc.git") loads it, and it
-// registers the skill and the /ai-sdlc-testdrive command. No hooks: the stage
+// registers the skill and the /ai-sdlc-preview command. No hooks: the stage
 // keeps no gates, and nothing is copied into ~/.config/opencode.
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-const ID = "ai-sdlc-testdrive"
+const ID = "ai-sdlc-preview"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const skillDir = path.join(root, "skills", ID)
 
@@ -32,7 +32,7 @@ const attempt = async (what, fn) => {
 
 // A package manager may drop the executable bit; the skill runs this directly.
 function executable() {
-  const file = path.join(skillDir, "scripts", "testdrive.mjs")
+  const file = path.join(skillDir, "scripts", "preview.mjs")
   try {
     const mode = fs.statSync(file).mode
     if ((mode & 0o111) !== 0o111) fs.chmodSync(file, mode | 0o755)

@@ -1,0 +1,10 @@
+{
+  "name": "ai-sdlc-preview",
+  "description": "Your localhost on your phone in one command: it starts the app however it starts, puts it behind a public https OpenTunnel link, checks it from outside, and judges each finding you report (bug, design critique, not reproduced) with one recommendation.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Ivo Pogace"
+  },
+  "repository": "https://github.com/ivopogace/ai-sdlc",
+  "license": "MIT"
+}
