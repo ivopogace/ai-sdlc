@@ -57,12 +57,11 @@ session with `--ttl 20s` was closed by its watchdog (journal:
 `"why":"expired"`, `"closed":true`). OpenTunnel accepts `[::1]:<port>`
 targets; an IPv6-only app could not be run here (no IPv6 in the sandbox).
 
-Also from a cloud session: a Jekyll blog served under `/blog/` was put on a
-link and read from outside. `check` reported a 404 because it requested the
-root, though the site was fine; now it checks the path Jekyll printed. The
-cloud session's container restarts when it sits idle, and the app, the
-tunnel and the watchdog go with it: `preview start` and `up` again bring
-the same URL back. A JSON API that logs `http://localhost:3100/api` was
+Also: a Jekyll site served under `/blog/` was put on a link and read from
+outside. `check` reported a 404 because it requested the root, though the
+site was fine; now it checks the path Jekyll printed. When a cloud container
+restarts while idle, the app, the tunnel and the watchdog go with it:
+`preview start` and `up` again bring the same URL back. A JSON API that logs `http://localhost:3100/api` was
 linked at `/api`; its 404 there passed `check` with the note, and a route
 that does not exist on the same tunnel answered no HTTP at all (000), so
 the relay's own answer is never taken for the app's 404.
@@ -96,5 +95,5 @@ The nested run uses Claude Code's auto permission mode by default
    refuses a target other than the started app's, a lock per repository.
 3. All 17 checks pass, in 56 s.
 
-Not run: OpenCode (Ivo runs those himself), a phone browser (the agent
+Not run: OpenCode (run by hand outside these notes), a phone browser (the agent
 checks with curl and headless Chromium), an IPv6-only app.
