@@ -52,3 +52,12 @@ each folder's README.
 
 Each one names its skill, command and state `ai-sdlc-<name>`, so they
 install side by side without one triggering for another.
+
+## Contributing
+
+Bugs and ideas go to [issues](https://github.com/ivopogace/ai-sdlc/issues/new/choose).
+Pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
