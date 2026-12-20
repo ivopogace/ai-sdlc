@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and discussion
+    url: https://github.com/ivopogace/ai-sdlc/discussions
+    about: How to use a loop or the preview, setups, ideas you want to talk through first.
   - name: Preview
     url: https://github.com/ivopogace/ai-sdlc/blob/main/preview/README.md
     about: How the preview starts your app, puts it on a link and turns what you say into issues.
