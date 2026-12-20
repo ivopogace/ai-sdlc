@@ -1,6 +1,8 @@
 # Contributing
 
-Thanks for helping with ai-sdlc. Bugs and feature requests go to
+Thanks for helping with ai-sdlc. Questions and ideas go to
+[Discussions](https://github.com/ivopogace/ai-sdlc/discussions), bugs and
+feature requests to
 [issues](https://github.com/ivopogace/ai-sdlc/issues/new/choose); pick the
 template, and name the part (`ai-sdlc-preview`, `ai-sdlc-superpowers` or
 `ai-sdlc-pocock`) and the host it ran on. For a larger change, open an issue

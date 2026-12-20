@@ -55,7 +55,8 @@ install side by side without one triggering for another.
 
 ## Contributing
 
-Bugs and ideas go to [issues](https://github.com/ivopogace/ai-sdlc/issues/new/choose).
+Questions go to [Discussions](https://github.com/ivopogace/ai-sdlc/discussions),
+bugs and feature requests to [issues](https://github.com/ivopogace/ai-sdlc/issues/new/choose).
 Pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
