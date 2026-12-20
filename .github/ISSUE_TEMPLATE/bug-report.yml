@@ -1,0 +1,117 @@
+name: Bug report
+description: Something a loop or the preview does wrong (keep it short; a giant AI-generated summary may be closed)
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - ai-sdlc-preview
+        - ai-sdlc-superpowers
+        - ai-sdlc-pocock
+        - the install, or more than one part
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what you expected instead. For a loop, the stage it was in and what the guard said or let through.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The command you typed (with its argument), what you answered at each gate or question, and what the agent did next.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options:
+        - OpenCode
+        - Claude Code
+        - another host
+    validations:
+      required: true
+
+  - type: input
+    id: host-version
+    attributes:
+      label: Host version
+      description: "`opencode --version` or `claude --version`, or the name and version of the other host."
+      placeholder: e.g., 2.6.4
+    validations:
+      required: true
+
+  - type: input
+    id: ai-sdlc-version
+    attributes:
+      label: ai-sdlc version
+      description: The version in the part's `.claude-plugin/plugin.json` (Claude Code's `/plugin` list shows it), or the commit you installed from git.
+      placeholder: e.g., 0.4.0 or c32cb86
+    validations:
+      required: true
+
+  - type: input
+    id: base-skills
+    attributes:
+      label: Skill set and its version
+      description: For a delivery loop, the version of Superpowers or Matt Pocock's skills it ran on.
+      placeholder: e.g., Superpowers 7.1.0
+    validations:
+      required: false
+
+  - type: input
+    id: model
+    attributes:
+      label: Model and provider
+      description: The model the session ran on, if the bug is about what the model did.
+      placeholder: e.g., claude-sonnet via Anthropic
+    validations:
+      required: false
+
+  - type: textarea
+    id: ledger
+    attributes:
+      label: Ledger or state
+      description: For a delivery loop, the relevant part of its ledger (`.superpowers/sdlc/<key>/ledger.md` for superpowers, `$XDG_STATE_HOME/ai-sdlc-pocock` for pocock). Remove anything private first.
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or output
+      description: The relevant lines of the host's log, the guard's refusal, or a script's output.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or recording
+      description: For the preview, what you saw on the phone.
+      placeholder: Drag and drop here
+    validations:
+      required: false
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g., macOS 26.0.1, Ubuntu 24.04, Windows 11 with WSL
+    validations:
+      required: false
