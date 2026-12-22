@@ -4,15 +4,9 @@
     "name": "Ivo Pogace"
   },
   "metadata": {
-    "description": "AI software-delivery loops that take issues to merge-ready pull requests."
+    "description": "An AI software-delivery loop that takes issues to merge-ready pull requests, and a preview that finds them."
   },
   "plugins": [
-    {
-      "name": "ai-sdlc-superpowers",
-      "source": "./superpowers",
-      "description": "Issue to merge-ready PR on top of Superpowers, with a guard that keeps the loop honest.",
-      "license": "MIT"
-    },
     {
       "name": "ai-sdlc-pocock",
       "source": "./pocock",

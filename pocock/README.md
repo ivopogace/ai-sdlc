@@ -123,5 +123,5 @@ Requires Node 18 or later and git; `gh` (or `glab`) for the PR and CI steps.
 
 State lives outside the repository (`$XDG_STATE_HOME/ai-sdlc-pocock`), and
 worktrees under `.ai-sdlc-pocock/` in the repository, which ignores itself.
-Why it is built this way, and how it compares with the Superpowers loop:
+Why it is built this way, and where it falls short:
 [DESIGN.md](DESIGN.md). What was tested: [TESTING.md](TESTING.md).

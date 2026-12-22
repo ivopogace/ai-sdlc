@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that every loop installs as a plugin on both hosts: the OpenCode
+// Checks that every part installs as a plugin on both hosts: the OpenCode
 // entry loads, the Claude Code marketplace and plugin manifests are whole,
 // and nothing installs a loop's base skill set for the person.
 import fs from "node:fs"
@@ -66,7 +66,7 @@ for (const entry of market.plugins ?? []) {
       if (sub === "skills" && meta.name !== name) fail(`${path.relative(root, file)}: name ${meta.name} is not ${name}`)
     }
   }
-  for (const script of ["clean-room", "ticket-drift", "sdlc.mjs", "preview.mjs"].map((s) => path.join(dir, "skills", entry.name, "scripts", s)))
+  for (const script of ["ticket-drift", "sdlc.mjs", "preview.mjs"].map((s) => path.join(dir, "skills", entry.name, "scripts", s)))
     if (fs.existsSync(script) && !(fs.statSync(script).mode & 0o100)) fail(`${path.relative(root, script)} is not executable`)
 }
 

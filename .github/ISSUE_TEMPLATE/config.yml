@@ -6,9 +6,6 @@ contact_links:
   - name: Preview
     url: https://github.com/ivopogace/ai-sdlc/blob/main/preview/README.md
     about: How the preview starts your app, puts it on a link and turns what you say into issues.
-  - name: Superpowers loop
-    url: https://github.com/ivopogace/ai-sdlc/blob/main/superpowers/README.md
-    about: Stages, gates, the guard and what was tested.
   - name: Pocock loop
     url: https://github.com/ivopogace/ai-sdlc/blob/main/pocock/README.md
     about: Stages, gates, the guard and what was tested.
