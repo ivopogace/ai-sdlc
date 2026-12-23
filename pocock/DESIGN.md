@@ -21,13 +21,12 @@ with the flow skills: a spec, tickets, an agent brief from `triage`.
 
 ## The decision that matters most: the guard runs the checks
 
-In the Superpowers loop the guard checks that evidence exists and has the
-right shape (a verifier report for the exact HEAD with PASS rows and a
-BITES line), and a verifier subagent runs the commands and writes that
-report. That is far better than trusting the builder, but the report is
+A guard can stop at checking that evidence exists and has the right shape:
+a verifier subagent runs the commands and writes a report, and the guard
+reads it. That is far better than trusting the builder, but the report is
 still a model's account of what it ran.
 
-Here the guard runs everything itself, in a throwaway worktree of the
+So here the guard runs everything itself, in a throwaway worktree of the
 committed commit, and judges the result in code:
 
 - **Pass conditions are a small grammar** (`exit 0`, `exit non-zero`,
@@ -68,18 +67,17 @@ committed commit, and judges the result in code:
 - **Doors.** The `pr` skill's one-way and two-way doors feed risk: a
   one-way door is R2, which adds a read-only security reviewer and forbids
   skipping Gate 1.
-- **Your own skills.** Same idea as the Superpowers loop's, kept on
-  purpose: a person should not have to configure anything for their own
-  skills to count. Rules become S rows the guard runs; review skills join
+- **Your own skills.** A person should not have to configure anything for
+  their own skills to count. Rules become S rows the guard runs; review skills join
   `code-review`'s Standards axis and must show their findings in
   `review.md`; how-to skills go to the slice that needs them.
 - **One worktree per issue from the start**, created by `sdlc start`, so
   the person's checkout is never touched, and several issues run side by
   side with one inbox for their gates.
 
-## Where it beats the Superpowers loop, and where it does not
+## What this buys, and what it costs
 
-Better:
+Gains:
 
 - No result the loop relies on comes from a model. Red at the base, bite,
   load-bearing parts, hygiene and S rows are all run and judged by the
@@ -91,20 +89,19 @@ Better:
 - Parallel slices with a dependency graph the guard enforces, instead of a
   plan the model follows.
 
-Not better, or not yet known:
+Costs, and what is not yet known:
 
 - **More ceremony for tiny changes.** Every criterion needs a command and
   a pass condition the grammar can judge; a one-line typo fix still goes
-  through red and verify. The Superpowers loop's EXPRESS lane is lighter.
+  through red and verify. There is no lighter lane.
 - **Slower verify on large changes.** Each part is undone and the rows and
   suite run again: with a slow suite that is minutes per part. It is capped
   at 40 parts (`SDLC_HUNK_LIMIT`); the rest are listed as unchecked.
 - **Commands only.** Behaviour that no shell command can observe (a UI
   look, a manual flow) is a `manual:` row the person checks; the guard
-  cannot help there, and neither loop can.
-- **Live runs are fewer.** The Superpowers loop has more live runs behind
-  it; this one has unit tests, a mutation check of its rules, and the
+  cannot help there.
+- **Few live runs.** It has unit tests, a mutation check of its rules, and the
   Claude Code runs in [TESTING.md](TESTING.md). OpenCode live runs are
   yours to do.
 - **It depends on the person running `/setup-matt-pocock-skills`** once per
-  repository, an extra step the Superpowers loop does not have.
+  repository.

@@ -200,7 +200,7 @@ Recommendation: <the one change>
 Check: <a command that fails today and passes once fixed, with its pass condition: `exit 0`, `output contains "…"`>
 ```
 
-The check is what lets `/ai-sdlc-pocock` or `/ai-sdlc-superpowers` prove
+The check is what lets `/ai-sdlc-pocock` prove
 red before green: make it a test or a `curl` against localhost, never the
 public link, which is gone after the session. A design critique gets one
 only when the recommendation can be checked (a label present, a contrast
@@ -213,8 +213,7 @@ do, make the fix on a branch, restart the app on the same port (the route
 and URL stay; `preview up` again if it moved), check the finding again on the
 link, and say so. At the end,
 offer to file the list as issues, one per finding, only on a yes; each one
-is ready for a delivery loop such as `/ai-sdlc-pocock` or
-`/ai-sdlc-superpowers`.
+is ready for the delivery loop, `/ai-sdlc-pocock`.
 
 ## 8. Stop
 

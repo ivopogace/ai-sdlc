@@ -2,10 +2,10 @@
 
 ## Where it sits
 
-The delivery loops (superpowers, pocock) start from an issue and treat it
+The delivery loop (pocock) starts from an issue and treats it
 as a claim to check. preview is where those issues come from when a person
 uses the app: it turns "this looks wrong on my phone" into a reproduced,
-explained, judged finding with a check that fails today, which a delivery
+explained, judged finding with a check that fails today, which the delivery
 loop can prove red before green and then green. It has no gates, because
 it ships nothing: it never commits, pushes or merges, and fixes during a
 session only on the person's ask, on a branch.
@@ -73,7 +73,7 @@ and the judging: reproduce on the same link, find the cause at
 2.2 AA, plain correctness), a design critique (with the person's design
 skills loaded) or not reproduced (with what was tried), and one
 recommendation. Each finding is written as an issue with a `Check:` line
-in the delivery loops' pass-condition form, run against localhost, since
+in the delivery loop's pass-condition form, run against localhost, since
 the link is gone after the session.
 
 ## Safety

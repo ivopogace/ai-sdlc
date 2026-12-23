@@ -16,7 +16,6 @@ body:
       label: Which part
       options:
         - ai-sdlc-preview
-        - ai-sdlc-superpowers
         - ai-sdlc-pocock
         - a new part, or more than one
     validations:

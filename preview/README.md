@@ -13,7 +13,7 @@ it gives you the one change that fixes it properly.
 
 When you're done, the link dies for good, and every finding is waiting as
 a ready-to-file issue with a check that fails today. Hand it to
-`/ai-sdlc-pocock` or `/ai-sdlc-superpowers` and get a merge-ready fix back.
+`/ai-sdlc-pocock` and get a merge-ready fix back.
 
 That is the whole thing to learn:
 
@@ -37,7 +37,7 @@ project.
 
 ## Where it fits
 
-The delivery loops turn an issue into a fix. The preview is where the
+The delivery loop turns an issue into a fix. The preview is where the
 issues come from, and they come from real use on a real device. Each one
 arrives reproduced, explained and judged, and written so a loop can prove
 it red before green. After the merge, preview again and watch the fix work
@@ -159,7 +159,7 @@ the CLI (`--ca-cert`); it never turns verification off.
 
 ## Install
 
-OpenCode V2: the repository entry loads it with the other loops (or alone:
+OpenCode V2: the repository entry loads it with the delivery loop (or alone:
 `"options": { "loops": ["preview"] }`). Claude Code:
 `/plugin install ai-sdlc-preview --marketplace ivopogace/ai-sdlc`.
 
